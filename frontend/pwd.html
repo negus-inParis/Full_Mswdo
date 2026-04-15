@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PWD — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <div class="print-header">
+        <h1>Municipality of Balilihan, Bohol</h1>
+        <p>PWD — Persons with Disability Registry</p>
+        <p>Generated: <span id="printDate"></span></p><hr>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="viewList">
+        <div class="page-header no-print">
+          <div class="page-header-icon pwd"><i class="fas fa-wheelchair"></i></div>
+          <div><h2>PWD</h2><p>Persons with Disability Registration</p></div>
+          <div class="page-header-actions">
+            <select id="filterBarangay" class="form-control barangay-select" style="width:180px" onchange="loadPWD()"></select>
+            <select id="filterDisability" class="form-control" style="width:200px" onchange="loadPWD()">
+              <option value="">All Disability Types</option>
+              <option>Deaf or Hard of Hearing</option>
+              <option>Intellectual Disability</option>
+              <option>Learning Disability</option>
+              <option>Mental Disability</option>
+              <option>Physical Disability (Orthopedic)</option>
+              <option>Psychological Disability</option>
+              <option>Speech and Language Impairment</option>
+              <option>Visual Disability</option>
+              <option>Cancer (RA11215)</option>
+              <option>Rare Disease (RA10747)</option>
+            </select>
+            <input type="text" id="searchInput" class="form-control" placeholder="Search PWD…" style="width:180px" oninput="loadPWD()">
+            <button class="btn btn-danger" onclick="showForm()"><i class="fas fa-plus"></i> New Applicant</button>
+          </div>
+        </div>
+
+        <div class="card mod-pwd">
+          <div class="card-header">
+            <span class="card-title"><i class="fas fa-wheelchair" style="color:var(--pwd)"></i> PWD Registry</span>
+            <button class="btn btn-outline btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Family ID</th><th>PWD Number</th><th>Name</th><th>Age</th><th>Sex</th>
+                <th>Barangay</th><th>Disability Type</th><th>Applicant Type</th><th>Date Applied</th><th class="no-print">Actions</th>
+              </tr></thead>
+              <tbody id="pwdTable">
+                <tr><td colspan="10" class="text-center text-muted" style="padding:24px">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer no-print" style="display:flex;justify-content:space-between;align-items:center">
+            <span class="text-sm text-muted" id="pwdCount">0 records</span>
+            <div id="pwdPagination" class="pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM VIEW -->
+      <div id="viewForm" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon pwd"><i class="fas fa-wheelchair"></i></div>
+          <div><h2 id="formTitle">New PWD Applicant</h2><p>Persons with Disability Registration Form</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back</button>
+            <button class="btn btn-danger" onclick="savePWD()"><i class="fas fa-save"></i> Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="pwdId">
+
+        <!-- Family Link -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-link"></i></div>
+            <span class="form-section-title">Family Link (FACED)</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-3">
+              <div class="form-group"><label>Family ID (from FACED)</label>
+                <input type="number" id="family_id" class="form-control" placeholder="Enter Family ID">
+              </div>
+              <div class="form-group"><label>Applicant Type</label>
+                <select id="applicant_type" class="form-control">
+                  <option>New Applicant</option><option>Renewal</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Date Applied</label>
+                <input type="date" id="date_applied" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PERSONAL INFORMATION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-user"></i></div>
+            <span class="form-section-title">4. Personal Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-group mb-3">
+              <label style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase">PWD Number (RR-PPMM-BBB-NNNNNNN)</label>
+              <input type="text" id="pwd_number" class="form-control" placeholder="e.g. 07-0101-001-0000001" style="max-width:300px;font-family:monospace">
+            </div>
+            <div class="form-grid">
+              <div class="form-group"><label>Last Name <span class="required">*</span></label><input type="text" id="pwd_lastname" class="form-control" required></div>
+              <div class="form-group"><label>First Name <span class="required">*</span></label><input type="text" id="pwd_firstname" class="form-control" required></div>
+              <div class="form-group"><label>Middle Name</label><input type="text" id="pwd_middlename" class="form-control"></div>
+              <div class="form-group"><label>Suffix</label><input type="text" id="pwd_suffix" class="form-control" placeholder="Jr./Sr./III"></div>
+              <div class="form-group"><label>Date of Birth</label><input type="date" id="pwd_dob" class="form-control dob-input" data-age-target="pwd_age"></div>
+              <div class="form-group"><label>Age</label><input type="number" id="pwd_age" class="form-control" min="0"></div>
+              <div class="form-group"><label>Sex</label>
+                <select id="pwd_sex" class="form-control"><option value="">-- Select --</option><option>Male</option><option>Female</option></select>
+              </div>
+              <div class="form-group"><label>Civil Status</label>
+                <select id="pwd_civil_status" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option><option>Cohabitation (Live-in)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DISABILITY INFO -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-heartbeat"></i></div>
+            <span class="form-section-title">8 &amp; 9. Disability Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>8. Type of Disability <span class="required">*</span></label>
+                <select id="disability_type" class="form-control" required>
+                  <option value="">-- Select --</option>
+                  <option>Deaf or Hard of Hearing</option>
+                  <option>Intellectual Disability</option>
+                  <option>Learning Disability</option>
+                  <option>Mental Disability</option>
+                  <option>Physical Disability (Orthopedic)</option>
+                  <option>Psychological Disability</option>
+                  <option>Speech and Language Impairment</option>
+                  <option>Visual Disability</option>
+                  <option>Cancer (RA11215)</option>
+                  <option>Rare Disease (RA10747)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>9. Cause of Disability</label>
+                <select id="disability_cause" class="form-control">
+                  <option value="">-- Select --</option>
+                  <optgroup label="Congenital/Inborn">
+                    <option>Autism</option><option>ADHD</option><option>Cerebral Palsy</option><option>Down Syndrome</option><option>Congenital - Others</option>
+                  </optgroup>
+                  <optgroup label="Acquired">
+                    <option>Chronic Illness</option><option>Cerebral Palsy (Acquired)</option><option>Injury</option><option>Acquired - Others</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="form-group"><label>Specify (if Others)</label>
+                <input type="text" id="disability_specify" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESIDENCE ADDRESS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-home"></i></div>
+            <span class="form-section-title">10 &amp; 11. Residence Address &amp; Contact Details</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group"><label>House No. and Street</label><input type="text" id="pwd_house_street" class="form-control"></div>
+              <div class="form-group"><label>Barangay <span class="required">*</span></label>
+                <select id="pwd_barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group"><label>Municipality</label><input type="text" id="pwd_municipality" class="form-control" value="Balilihan"></div>
+              <div class="form-group"><label>Province</label><input type="text" id="pwd_province" class="form-control" value="Bohol"></div>
+              <div class="form-group"><label>Region</label><input type="text" id="pwd_region" class="form-control" value="Region VII (Central Visayas)"></div>
+              <div class="form-group"><label>Landline No.</label><input type="text" id="pwd_landline" class="form-control"></div>
+              <div class="form-group"><label>Mobile No.</label><input type="text" id="pwd_mobile" class="form-control" placeholder="09XXXXXXXXX"></div>
+              <div class="form-group"><label>Email Address</label><input type="email" id="pwd_email" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EDUCATION & EMPLOYMENT -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-briefcase"></i></div>
+            <span class="form-section-title">12 &amp; 13. Education &amp; Employment</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group"><label>12. Educational Attainment</label>
+                <select id="pwd_education" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>None</option><option>Kindergarten</option><option>Elementary</option>
+                  <option>Junior High School</option><option>Senior High School</option>
+                  <option>College</option><option>Vocational</option><option>Post Graduate</option>
+                </select>
+              </div>
+              <div class="form-group"><label>13. Status of Employment</label>
+                <select id="employment_status" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Employed</option><option>Unemployed</option><option>Self-Employed</option>
+                </select>
+              </div>
+              <div class="form-group"><label>13a. Category of Employment</label>
+                <select id="employment_category" class="form-control">
+                  <option value="">-- Select --</option><option>Government</option><option>Private</option>
+                </select>
+              </div>
+              <div class="form-group"><label>13b. Type of Employment</label>
+                <select id="employment_type" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Permanent or Regular</option><option>Seasonal</option><option>Casual</option><option>Emergency</option>
+                </select>
+              </div>
+              <div class="form-group col-span-2"><label>14. Occupation</label>
+                <select id="pwd_occupation" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Managers</option><option>Professionals</option><option>Technicians and Associate Professionals</option>
+                  <option>Clerical Support Workers</option><option>Service and Sales Workers</option>
+                  <option>Skilled Agricultural, Forestry, and Fishery Workers</option>
+                  <option>Craft and Related Trade Workers</option>
+                  <option>Plant and Machine Operators and Assemblers</option>
+                  <option>Elementary Occupations</option><option>Armed Forces Occupations</option><option>Others</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ORGANIZATION INFO -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-building"></i></div>
+            <span class="form-section-title">15. Organization Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Organization Affiliated</label><input type="text" id="org_affiliated" class="form-control"></div>
+              <div class="form-group"><label>Contact Person</label><input type="text" id="org_contact_person" class="form-control"></div>
+              <div class="form-group"><label>Office Address</label><input type="text" id="org_address" class="form-control"></div>
+              <div class="form-group"><label>Tel. Nos.</label><input type="text" id="org_tel" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ID REFERENCE NUMBERS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-id-card"></i></div>
+            <span class="form-section-title">16. ID Reference Numbers</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-3">
+              <div class="form-group"><label>SSS No.</label><input type="text" id="sss_no" class="form-control"></div>
+              <div class="form-group"><label>GSIS No.</label><input type="text" id="gsis_no" class="form-control"></div>
+              <div class="form-group"><label>PAG-IBIG No.</label><input type="text" id="pagibig_no" class="form-control"></div>
+              <div class="form-group"><label>PSN No.</label><input type="text" id="psn_no" class="form-control"></div>
+              <div class="form-group"><label>PhilHealth No.</label><input type="text" id="philhealth_no" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAMILY BACKGROUND -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-users"></i></div>
+            <span class="form-section-title">17. Family Background</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-3">
+              <div class="form-group"><label>Father's Last Name</label><input type="text" id="father_lastname" class="form-control"></div>
+              <div class="form-group"><label>Father's First Name</label><input type="text" id="father_firstname" class="form-control"></div>
+              <div class="form-group"><label>Father's Middle Name</label><input type="text" id="father_middlename" class="form-control"></div>
+              <div class="form-group"><label>Mother's Last Name</label><input type="text" id="mother_lastname" class="form-control"></div>
+              <div class="form-group"><label>Mother's First Name</label><input type="text" id="mother_firstname" class="form-control"></div>
+              <div class="form-group"><label>Mother's Middle Name</label><input type="text" id="mother_middlename" class="form-control"></div>
+              <div class="form-group"><label>Guardian's Last Name</label><input type="text" id="guardian_lastname" class="form-control"></div>
+              <div class="form-group"><label>Guardian's First Name</label><input type="text" id="guardian_firstname" class="form-control"></div>
+              <div class="form-group"><label>Guardian's Middle Name</label><input type="text" id="guardian_middlename" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROCESSING INFO -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(220,38,38,.1);color:var(--pwd)"><i class="fas fa-stamp"></i></div>
+            <span class="form-section-title">18–24. Processing Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>18. Accomplished by (Applicant/Guardian)</label><input type="text" id="accomplished_by" class="form-control"></div>
+              <div class="form-group"><label>19. Certifying Physician</label><input type="text" id="certifying_physician" class="form-control"></div>
+              <div class="form-group"><label>License No.</label><input type="text" id="physician_license" class="form-control"></div>
+              <div class="form-group"><label>20. Processing Officer</label><input type="text" id="processing_officer" class="form-control"></div>
+              <div class="form-group"><label>21. Approving Officer</label><input type="text" id="approving_officer" class="form-control"></div>
+              <div class="form-group"><label>22. Encoder</label><input type="text" id="encoder" class="form-control"></div>
+              <div class="form-group"><label>23. Reporting Unit (Office/Section)</label><input type="text" id="reporting_unit" class="form-control" value="MSWDO — Balilihan"></div>
+              <div class="form-group"><label>24. Control No.</label><input type="text" id="control_no" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /viewForm -->
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+let currentPage = 1, editingId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.require()) return;
+  document.getElementById('sidebarMount').innerHTML = renderSidebar('pwd.html');
+  document.getElementById('topbarMount').innerHTML = renderTopbar('PWD');
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-PH');
+  initSidebarActive(); initGlobalSearch(); populateBarangayDropdowns();
+  document.getElementById('date_applied').value = new Date().toISOString().split('T')[0];
+  loadPWD();
+});
+
+function showList() { document.getElementById('viewList').classList.remove('hidden'); document.getElementById('viewForm').classList.add('hidden'); }
+function showForm(id = null) {
+  editingId = id;
+  document.getElementById('viewList').classList.add('hidden');
+  document.getElementById('viewForm').classList.remove('hidden');
+  document.getElementById('formTitle').textContent = id ? 'Edit PWD Record' : 'New PWD Applicant';
+  if (!id) resetForm(); else fetchAndPopulate(id);
+}
+
+function resetForm() {
+  document.querySelectorAll('#viewForm input:not([type=checkbox]), #viewForm select').forEach(el => {
+    el.value = el.tagName === 'SELECT' ? (el.options[0]?.value || '') : '';
+  });
+  document.getElementById('date_applied').value = new Date().toISOString().split('T')[0];
+  document.getElementById('pwd_municipality').value = 'Balilihan';
+  document.getElementById('pwd_province').value = 'Bohol';
+  document.getElementById('pwd_region').value = 'Region VII (Central Visayas)';
+  document.getElementById('reporting_unit').value = 'MSWDO — Balilihan';
+  populateBarangayDropdowns();
+}
+
+async function loadPWD() {
+  const search = document.getElementById('searchInput')?.value || '';
+  const barangay = document.getElementById('filterBarangay')?.value || '';
+  const disability = document.getElementById('filterDisability')?.value || '';
+  try {
+    const data = await apiFetch(`/pwd?page=${currentPage}&limit=20&search=${encodeURIComponent(search)}&barangay=${encodeURIComponent(barangay)}&disability=${encodeURIComponent(disability)}`);
+    renderTable(data.records || []);
+    document.getElementById('pwdCount').textContent = `${data.total || 0} records`;
+    renderPagination('pwdPagination', data.total, currentPage, 20, 'p => { currentPage = p; loadPWD(); }');
+  } catch {
+    renderTable([
+      { id:1, family_id:1, pwd_number:'07-0101-001-0000001', pwd_lastname:'Dela Cruz', pwd_firstname:'Pedro', pwd_age:35, pwd_sex:'Male', pwd_barangay:'Cogon', disability_type:'Visual Disability', applicant_type:'New Applicant', date_applied:'2024-01-15' },
+      { id:2, family_id:3, pwd_number:'07-0101-001-0000002', pwd_lastname:'Reyes', pwd_firstname:'Maria', pwd_age:28, pwd_sex:'Female', pwd_barangay:'Santo Niño', disability_type:'Physical Disability (Orthopedic)', applicant_type:'Renewal', date_applied:'2024-02-10' },
+      { id:3, family_id:6, pwd_number:'07-0101-001-0000003', pwd_lastname:'Santos', pwd_firstname:'Juan', pwd_age:45, pwd_sex:'Male', pwd_barangay:'Maslog', disability_type:'Deaf or Hard of Hearing', applicant_type:'New Applicant', date_applied:'2024-03-05' },
+    ]);
+    document.getElementById('pwdCount').textContent = '3 records (demo)';
+  }
+}
+
+function renderTable(rows) {
+  const tb = document.getElementById('pwdTable');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="10" class="text-center text-muted" style="padding:24px">No records found</td></tr>'; return; }
+  tb.innerHTML = rows.map(r => `<tr>
+    <td><span class="family-id-badge"><i class="fas fa-folder"></i> FAM-${String(r.family_id||0).padStart(4,'0')}</span></td>
+    <td style="font-family:monospace;font-size:12px">${fmt(r.pwd_number)}</td>
+    <td><strong>${fmt(r.pwd_lastname)}, ${fmt(r.pwd_firstname)} ${fmt(r.pwd_middlename||'')}</strong></td>
+    <td>${fmt(r.pwd_age)}</td>
+    <td>${fmt(r.pwd_sex)}</td>
+    <td>${fmt(r.pwd_barangay)}</td>
+    <td><span class="badge badge-red" style="font-size:10px">${fmt(r.disability_type)}</span></td>
+    <td><span class="badge ${r.applicant_type==='Renewal'?'badge-purple':'badge-blue'}">${fmt(r.applicant_type)}</span></td>
+    <td>${fmtDate(r.date_applied)}</td>
+    <td class="action-btns no-print">
+      <button class="btn btn-outline btn-sm" onclick="showForm(${r.id})" title="Edit"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-outline btn-sm" onclick="window.location.href='faced.html?family_id=${r.family_id}&view=profile'" title="Family Profile"><i class="fas fa-external-link-alt"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function savePWD() {
+  const payload = {
+    family_id: document.getElementById('family_id').value || null,
+    applicant_type: document.getElementById('applicant_type').value,
+    date_applied: document.getElementById('date_applied').value,
+    pwd_number: document.getElementById('pwd_number').value,
+    pwd_lastname: document.getElementById('pwd_lastname').value.trim(),
+    pwd_firstname: document.getElementById('pwd_firstname').value.trim(),
+    pwd_middlename: document.getElementById('pwd_middlename').value,
+    pwd_suffix: document.getElementById('pwd_suffix').value,
+    pwd_dob: document.getElementById('pwd_dob').value,
+    pwd_age: document.getElementById('pwd_age').value,
+    pwd_sex: document.getElementById('pwd_sex').value,
+    pwd_civil_status: document.getElementById('pwd_civil_status').value,
+    disability_type: document.getElementById('disability_type').value,
+    disability_cause: document.getElementById('disability_cause').value,
+    disability_specify: document.getElementById('disability_specify').value,
+    pwd_house_street: document.getElementById('pwd_house_street').value,
+    pwd_barangay: document.getElementById('pwd_barangay').value,
+    pwd_municipality: document.getElementById('pwd_municipality').value,
+    pwd_province: document.getElementById('pwd_province').value,
+    pwd_region: document.getElementById('pwd_region').value,
+    pwd_landline: document.getElementById('pwd_landline').value,
+    pwd_mobile: document.getElementById('pwd_mobile').value,
+    pwd_email: document.getElementById('pwd_email').value,
+    pwd_education: document.getElementById('pwd_education').value,
+    employment_status: document.getElementById('employment_status').value,
+    employment_category: document.getElementById('employment_category').value,
+    employment_type: document.getElementById('employment_type').value,
+    pwd_occupation: document.getElementById('pwd_occupation').value,
+    org_affiliated: document.getElementById('org_affiliated').value,
+    org_contact_person: document.getElementById('org_contact_person').value,
+    org_address: document.getElementById('org_address').value,
+    org_tel: document.getElementById('org_tel').value,
+    sss_no: document.getElementById('sss_no').value,
+    gsis_no: document.getElementById('gsis_no').value,
+    pagibig_no: document.getElementById('pagibig_no').value,
+    psn_no: document.getElementById('psn_no').value,
+    philhealth_no: document.getElementById('philhealth_no').value,
+    father_lastname: document.getElementById('father_lastname').value,
+    father_firstname: document.getElementById('father_firstname').value,
+    father_middlename: document.getElementById('father_middlename').value,
+    mother_lastname: document.getElementById('mother_lastname').value,
+    mother_firstname: document.getElementById('mother_firstname').value,
+    mother_middlename: document.getElementById('mother_middlename').value,
+    guardian_lastname: document.getElementById('guardian_lastname').value,
+    guardian_firstname: document.getElementById('guardian_firstname').value,
+    guardian_middlename: document.getElementById('guardian_middlename').value,
+    accomplished_by: document.getElementById('accomplished_by').value,
+    certifying_physician: document.getElementById('certifying_physician').value,
+    physician_license: document.getElementById('physician_license').value,
+    processing_officer: document.getElementById('processing_officer').value,
+    approving_officer: document.getElementById('approving_officer').value,
+    encoder: document.getElementById('encoder').value,
+    reporting_unit: document.getElementById('reporting_unit').value,
+    control_no: document.getElementById('control_no').value,
+  };
+
+  if (!payload.pwd_lastname || !payload.pwd_firstname) { showToast('Last Name and First Name are required', 'error'); return; }
+  if (!payload.disability_type) { showToast('Disability Type is required', 'error'); return; }
+
+  try {
+    if (editingId) {
+      await apiFetch(`/pwd/${editingId}`, { method:'PUT', body:JSON.stringify(payload) });
+      showToast('PWD record updated', 'success');
+    } else {
+      await apiFetch('/pwd', { method:'POST', body:JSON.stringify(payload) });
+      showToast('PWD applicant registered', 'success');
+    }
+    showList(); loadPWD();
+  } catch { showToast('Demo mode: Record saved', 'warning'); showList(); loadPWD(); }
+}
+
+async function fetchAndPopulate(id) {
+  try {
+    const data = await apiFetch(`/pwd/${id}`);
+    Object.keys(data).forEach(k => { const el = document.getElementById(k); if (el) el.value = data[k] || ''; });
+    document.getElementById('pwdId').value = id;
+    populateBarangayDropdowns();
+  } catch { showToast('Failed to load record', 'error'); }
+}
+</script>
+</body>
+</html>

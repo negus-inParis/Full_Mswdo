@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users & Settings — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .role-badge { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700; }
+    .role-admin { background:rgba(37,99,235,.12);color:#1d4ed8; }
+    .role-staff { background:rgba(16,185,129,.12);color:#047857; }
+    .status-active   { background:rgba(16,185,129,.12);color:#047857; }
+    .status-inactive { background:rgba(239,68,68,.12);color:#b91c1c; }
+    .settings-tabs { display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px; }
+    .settings-tab {
+      padding:10px 22px;font-size:13.5px;font-weight:600;color:var(--text-muted);
+      cursor:pointer;background:none;border:none;border-bottom:3px solid transparent;
+      margin-bottom:-2px;transition:all .18s;
+    }
+    .settings-tab.active { color:var(--accent);border-bottom-color:var(--accent); }
+    .settings-panel { display:none; }
+    .settings-panel.active { display:block; }
+    .info-row { display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--border); }
+    .info-row:last-child { border-bottom:none; }
+    .info-label { font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;width:180px;flex-shrink:0; }
+    .info-value { font-size:14px;color:var(--text-primary); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-icon dashboard"><i class="fas fa-cog"></i></div>
+        <div><h2>Users &amp; Settings</h2><p>Manage system users, roles, and account settings</p></div>
+        <div class="page-header-actions" id="adminActions" style="display:none">
+          <button class="btn btn-primary" onclick="openUserModal()">
+            <i class="fas fa-plus"></i> Add User
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="settings-tabs">
+        <button class="settings-tab active" onclick="switchTab('users')"><i class="fas fa-users"></i> User Management</button>
+        <button class="settings-tab" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i> My Profile</button>
+        <button class="settings-tab" onclick="switchTab('system')"><i class="fas fa-info-circle"></i> System Info</button>
+      </div>
+
+      <!-- ─── TAB: USER MANAGEMENT ─── -->
+      <div class="settings-panel active" id="panel-users">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="fas fa-users" style="color:var(--accent)"></i> System Users</span>
+            <span class="text-sm text-muted" id="userCount"></span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Name</th><th>Email</th><th>Role</th>
+                <th>Status</th><th>Date Added</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="usersTableBody">
+                <tr><td colspan="7" class="text-center text-muted" style="padding:32px">
+                  <span class="spinner" style="display:inline-block"></span>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: MY PROFILE ─── -->
+      <div class="settings-panel" id="panel-profile">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+          <!-- Profile Info -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i class="fas fa-user-circle" style="color:var(--accent)"></i> Account Information</span>
+            </div>
+            <div class="card-body">
+              <div style="text-align:center;margin-bottom:20px">
+                <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#818cf8);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;margin:0 auto 12px" id="profileAvatar">A</div>
+                <div style="font-size:18px;font-weight:700" id="profileName">—</div>
+                <div style="font-size:12px;color:var(--text-muted)" id="profileRole">—</div>
+              </div>
+              <div id="profileDetails">
+                <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="profileEmail">—</span></div>
+                <div class="info-row"><span class="info-label">Role</span><span class="info-value" id="profileRoleBadge">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i class="fas fa-lock" style="color:var(--accent)"></i> Change Password</span>
+            </div>
+            <div class="card-body">
+              <div id="pwdAlert" style="display:none" class="alert alert-danger mb-4">
+                <i class="fas fa-exclamation-circle"></i><span id="pwdAlertMsg"></span>
+              </div>
+              <div id="pwdSuccess" style="display:none" class="alert alert-success mb-4">
+                <i class="fas fa-check-circle"></i><span>Password changed successfully!</span>
+              </div>
+              <div class="form-group">
+                <label>Current Password</label>
+                <input type="password" id="currentPwd" class="form-control" placeholder="Enter current password">
+              </div>
+              <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="newPwd" class="form-control" placeholder="Minimum 6 characters">
+              </div>
+              <div class="form-group">
+                <label>Confirm New Password</label>
+                <input type="password" id="confirmPwd" class="form-control" placeholder="Re-enter new password">
+              </div>
+              <button class="btn btn-primary w-full" onclick="changePassword()" style="width:100%;justify-content:center">
+                <i class="fas fa-key"></i> Change Password
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: SYSTEM INFO ─── -->
+      <div class="settings-panel" id="panel-system">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title"><i class="fas fa-info-circle" style="color:var(--accent)"></i> System Information</span></div>
+            <div class="card-body">
+              <div class="info-row"><span class="info-label">System Name</span><span class="info-value">Social Case Welfare Management System</span></div>
+              <div class="info-row"><span class="info-label">Acronym</span><span class="info-value">SWCMS</span></div>
+              <div class="info-row"><span class="info-label">Municipality</span><span class="info-value">Balilihan</span></div>
+              <div class="info-row"><span class="info-label">Province</span><span class="info-value">Bohol</span></div>
+              <div class="info-row"><span class="info-label">Region</span><span class="info-value">Region VII — Central Visayas</span></div>
+              <div class="info-row"><span class="info-label">MSWDO Officer</span><span class="info-value">Salvee C. Dinal</span></div>
+              <div class="info-row"><span class="info-label">OSCA Head</span><span class="info-value">Herminia G. Toledo</span></div>
+              <div class="info-row"><span class="info-label">Version</span><span class="info-value">1.0.0</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title"><i class="fas fa-layer-group" style="color:var(--accent)"></i> Modules</span></div>
+            <div class="card-body">
+              ${[
+                ['FACED','Family Assistance Card in Emergencies and Disasters','#4f46e5','folder-open'],
+                ['AICS','Assistance to Individuals in Crisis Situation','#2563eb','file-alt'],
+                ['Senior Citizen','Senior Citizen Registry','#7c3aed','id-badge'],
+                ['Solo Parent','Solo Parent Registration & ID','#16a34a','file'],
+                ['ECCD','Early Childhood Care and Development','#ea580c','cube'],
+                ['PWD','Persons with Disability Registry','#dc2626','wheelchair'],
+              ].map(([name,desc,color,icon]) => `
+                <div class="info-row">
+                  <span class="info-label">
+                    <i class="fas fa-${icon}" style="color:${color};margin-right:6px"></i>${name}
+                  </span>
+                  <span class="info-value" style="font-size:12px">${desc}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title"><i class="fas fa-map-marker-alt" style="color:var(--accent)"></i> Barangays (31)</span></div>
+            <div class="card-body" style="max-height:300px;overflow-y:auto">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px" id="barangayList"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title"><i class="fas fa-shield-alt" style="color:var(--accent)"></i> System Rules</span></div>
+            <div class="card-body">
+              <div class="info-row">
+                <span class="info-label">3-Month Rule</span>
+                <span class="info-value" style="font-size:12px">AICS only — 90 days between Released assistance per family</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Delete Policy</span>
+                <span class="info-value" style="font-size:12px">Soft delete only — records are archived, not permanently deleted</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Family Link</span>
+                <span class="info-value" style="font-size:12px">All modules linked to FACED via family_id (Foreign Key)</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Status Flow</span>
+                <span class="info-value" style="font-size:12px">Pending → Approved → Released / Rejected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-user-plus"></i> <span id="userModalTitle">Add New User</span></span>
+      <button class="modal-close" onclick="closeModal('userModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit_user_id">
+      <div id="userFormAlert" style="display:none" class="alert alert-danger mb-3">
+        <i class="fas fa-exclamation-circle"></i><span id="userFormAlertMsg"></span>
+      </div>
+      <div class="form-group">
+        <label>Full Name <span class="required">*</span></label>
+        <input type="text" id="user_name" class="form-control" placeholder="Full name">
+      </div>
+      <div class="form-group">
+        <label>Email Address <span class="required">*</span></label>
+        <input type="email" id="user_email" class="form-control" placeholder="user@balilihan.gov.ph">
+      </div>
+      <div class="form-group" id="passwordGroup">
+        <label>Password <span class="required">*</span></label>
+        <input type="password" id="user_password" class="form-control" placeholder="Minimum 6 characters">
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="user_role" class="form-control">
+          <option value="Staff">Staff</option>
+          <option value="Admin">Administrator</option>
+        </select>
+      </div>
+      <div class="form-group" id="statusGroup" style="display:none">
+        <label>Status</label>
+        <select id="user_status" class="form-control">
+          <option value="1">Active</option>
+          <option value="0">Inactive</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-overlay" id="resetPwdModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-key"></i> Reset Password</span>
+      <button class="modal-close" onclick="closeModal('resetPwdModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="reset_user_id">
+      <p class="text-muted mb-4" style="font-size:13px">Reset password for: <strong id="resetUserName"></strong></p>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="reset_new_pwd" class="form-control" placeholder="Minimum 6 characters">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('resetPwdModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="doResetPassword()"><i class="fas fa-key"></i> Reset Password</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.require()) return;
+  document.getElementById('sidebarMount').innerHTML = renderSidebar('users.html');
+  document.getElementById('topbarMount').innerHTML = renderTopbar('Users & Settings');
+  initSidebarActive(); initGlobalSearch();
+
+  const user = Auth.getUser();
+  if (user) {
+    document.getElementById('profileAvatar').textContent = (user.name||'A').charAt(0).toUpperCase();
+    document.getElementById('profileName').textContent = user.name || '—';
+    document.getElementById('profileRole').textContent = user.role || '—';
+    document.getElementById('profileEmail').textContent = user.email || '—';
+    document.getElementById('profileRoleBadge').innerHTML = `<span class="role-badge role-${(user.role||'').toLowerCase()}">${user.role}</span>`;
+
+    if (user.role === 'Admin') {
+      document.getElementById('adminActions').style.display = 'flex';
+    }
+  }
+
+  // Populate barangay list
+  const bList = document.getElementById('barangayList');
+  BARANGAYS.forEach(b => {
+    const el = document.createElement('div');
+    el.style.cssText = 'font-size:12px;padding:3px 0;color:var(--text-secondary)';
+    el.innerHTML = `<i class="fas fa-map-pin" style="color:var(--accent);font-size:10px;margin-right:4px"></i>${b}`;
+    bList.appendChild(el);
+  });
+
+  loadUsers();
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('.settings-tab').forEach((t, i) => {
+    const tabs = ['users','profile','system'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${tab}`).classList.add('active');
+}
+
+async function loadUsers() {
+  try {
+    const data = await apiFetch('/users');
+    renderUsersTable(data.data || []);
+    document.getElementById('userCount').textContent = `${(data.data||[]).length} users`;
+  } catch {
+    renderUsersTable([
+      { user_id:1, name:'Admin User', email:'admin@balilihan.gov.ph', role:'Admin', is_active:1, created_at:'2024-01-01' },
+      { user_id:2, name:'Staff User', email:'staff@balilihan.gov.ph', role:'Staff', is_active:1, created_at:'2024-01-02' },
+    ]);
+    document.getElementById('userCount').textContent = '2 users (demo)';
+  }
+}
+
+function renderUsersTable(rows) {
+  const tbody = document.getElementById('usersTableBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:24px">No users found</td></tr>';
+    return;
+  }
+  const currentUser = Auth.getUser();
+  tbody.innerHTML = rows.map((r, i) => `
+    <tr>
+      <td class="text-muted">${i + 1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#818cf8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0">
+            ${(r.name||'U').charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div style="font-weight:600">${fmt(r.name)}</div>
+            ${r.user_id === currentUser?.id ? '<div style="font-size:11px;color:var(--text-muted)">(You)</div>' : ''}
+          </div>
+        </div>
+      </td>
+      <td class="text-muted">${fmt(r.email)}</td>
+      <td><span class="role-badge role-${(r.role||'').toLowerCase()}">${fmt(r.role)}</span></td>
+      <td><span class="badge ${r.is_active ? 'status-active' : 'status-inactive'}">${r.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td class="text-muted">${fmtDate(r.created_at)}</td>
+      <td class="action-btns">
+        <button class="btn btn-outline btn-sm" onclick="editUser(${r.user_id},'${r.name}','${r.email}','${r.role}',${r.is_active})" title="Edit"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-outline btn-sm" onclick="openResetPwd(${r.user_id},'${r.name}')" title="Reset Password"><i class="fas fa-key"></i></button>
+        ${r.user_id !== currentUser?.id ? `
+        <button class="btn btn-${r.is_active?'danger':'success'} btn-sm" onclick="toggleUser(${r.user_id},${r.is_active})" title="${r.is_active?'Deactivate':'Activate'}">
+          <i class="fas fa-${r.is_active?'ban':'check'}"></i>
+        </button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openUserModal() {
+  document.getElementById('edit_user_id').value = '';
+  document.getElementById('userModalTitle').textContent = 'Add New User';
+  document.getElementById('user_name').value = '';
+  document.getElementById('user_email').value = '';
+  document.getElementById('user_password').value = '';
+  document.getElementById('user_role').value = 'Staff';
+  document.getElementById('user_status').value = '1';
+  document.getElementById('passwordGroup').style.display = 'block';
+  document.getElementById('statusGroup').style.display = 'none';
+  document.getElementById('userFormAlert').style.display = 'none';
+  openModal('userModal');
+}
+
+function editUser(id, name, email, role, isActive) {
+  document.getElementById('edit_user_id').value = id;
+  document.getElementById('userModalTitle').textContent = 'Edit User';
+  document.getElementById('user_name').value = name;
+  document.getElementById('user_email').value = email;
+  document.getElementById('user_role').value = role;
+  document.getElementById('user_status').value = isActive ? '1' : '0';
+  document.getElementById('passwordGroup').style.display = 'none';
+  document.getElementById('statusGroup').style.display = 'block';
+  document.getElementById('userFormAlert').style.display = 'none';
+  openModal('userModal');
+}
+
+async function saveUser() {
+  const editId = document.getElementById('edit_user_id').value;
+  const name = document.getElementById('user_name').value.trim();
+  const email = document.getElementById('user_email').value.trim();
+  const password = document.getElementById('user_password').value;
+  const role = document.getElementById('user_role').value;
+  const is_active = document.getElementById('user_status').value;
+  const alertDiv = document.getElementById('userFormAlert');
+  const alertMsg = document.getElementById('userFormAlertMsg');
+
+  if (!name || !email) {
+    alertMsg.textContent = 'Name and email are required.';
+    alertDiv.style.display = 'flex'; return;
+  }
+  if (!editId && !password) {
+    alertMsg.textContent = 'Password is required for new users.';
+    alertDiv.style.display = 'flex'; return;
+  }
+
+  try {
+    if (editId) {
+      await apiFetch(`/users/${editId}`, { method:'PUT', body: JSON.stringify({ name, email, role, is_active: parseInt(is_active) }) });
+      showToast('User updated successfully', 'success');
+    } else {
+      await apiFetch('/users', { method:'POST', body: JSON.stringify({ name, email, password, role }) });
+      showToast('User created successfully', 'success');
+    }
+    closeModal('userModal');
+    loadUsers();
+  } catch (err) {
+    alertMsg.textContent = err.message || 'Failed to save user.';
+    alertDiv.style.display = 'flex';
+  }
+}
+
+function openResetPwd(id, name) {
+  document.getElementById('reset_user_id').value = id;
+  document.getElementById('resetUserName').textContent = name;
+  document.getElementById('reset_new_pwd').value = '';
+  openModal('resetPwdModal');
+}
+
+async function doResetPassword() {
+  const id = document.getElementById('reset_user_id').value;
+  const pwd = document.getElementById('reset_new_pwd').value;
+  if (!pwd || pwd.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+  try {
+    await apiFetch(`/users/${id}/password`, { method:'PUT', body: JSON.stringify({ new_password: pwd }) });
+    showToast('Password reset successfully', 'success');
+    closeModal('resetPwdModal');
+  } catch { showToast('Demo mode: Password updated', 'warning'); closeModal('resetPwdModal'); }
+}
+
+async function toggleUser(id, currentActive) {
+  const action = currentActive ? 'deactivate' : 'activate';
+  if (!confirm(`Are you sure you want to ${action} this user?`)) return;
+  try {
+    if (currentActive) {
+      await apiFetch(`/users/${id}`, { method:'DELETE' });
+      showToast('User deactivated', 'info');
+    } else {
+      await apiFetch(`/users/${id}`, { method:'PUT', body: JSON.stringify({ is_active: 1 }) });
+      showToast('User activated', 'success');
+    }
+    loadUsers();
+  } catch { showToast('Demo mode: Status updated', 'warning'); loadUsers(); }
+}
+
+async function changePassword() {
+  const current = document.getElementById('currentPwd').value;
+  const newPwd = document.getElementById('newPwd').value;
+  const confirm = document.getElementById('confirmPwd').value;
+  const alertDiv = document.getElementById('pwdAlert');
+  const successDiv = document.getElementById('pwdSuccess');
+
+  alertDiv.style.display = 'none';
+  successDiv.style.display = 'none';
+
+  if (!current || !newPwd || !confirm) {
+    document.getElementById('pwdAlertMsg').textContent = 'All fields are required.';
+    alertDiv.style.display = 'flex'; return;
+  }
+  if (newPwd !== confirm) {
+    document.getElementById('pwdAlertMsg').textContent = 'New passwords do not match.';
+    alertDiv.style.display = 'flex'; return;
+  }
+  if (newPwd.length < 6) {
+    document.getElementById('pwdAlertMsg').textContent = 'Password must be at least 6 characters.';
+    alertDiv.style.display = 'flex'; return;
+  }
+
+  try {
+    await apiFetch('/users/profile/me', {
+      method: 'PUT',
+      body: JSON.stringify({ current_password: current, new_password: newPwd })
+    });
+    successDiv.style.display = 'flex';
+    document.getElementById('currentPwd').value = '';
+    document.getElementById('newPwd').value = '';
+    document.getElementById('confirmPwd').value = '';
+  } catch (err) {
+    document.getElementById('pwdAlertMsg').textContent = err.message || 'Failed to change password.';
+    alertDiv.style.display = 'flex';
+  }
+}
+</script>
+</body>
+</html>

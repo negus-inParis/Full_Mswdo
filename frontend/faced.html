@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FACED — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <!-- Print Header -->
+      <div class="print-header">
+        <h1>Municipality of Balilihan, Bohol</h1>
+        <p>Social Case Welfare Management System &mdash; FACED Records</p>
+        <p>Generated: <span id="printDate"></span></p><hr>
+      </div>
+
+      <!-- Views: List vs Form vs Profile -->
+      <div id="viewList">
+        <div class="page-header no-print">
+          <div class="page-header-icon faced"><i class="fas fa-folder-open"></i></div>
+          <div><h2>FACED</h2><p>Family Assistance Card in Emergencies and Disasters</p></div>
+          <div class="page-header-actions">
+            <select id="filterBarangay" class="form-control barangay-select" onchange="loadFaced()" style="width:180px"></select>
+            <input type="text" id="searchInput" class="form-control" placeholder="Search family…" style="width:200px" oninput="loadFaced()">
+            <button class="btn btn-indigo" onclick="showForm()"><i class="fas fa-plus"></i> New Family</button>
+          </div>
+        </div>
+
+        <div class="card mod-faced">
+          <div class="card-header">
+            <span class="card-title">Registered Families</span>
+            <span id="facedCount" class="text-muted text-sm"></span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Family ID</th><th>Head of Family</th><th>Barangay</th><th>Members</th>
+                <th>4Ps</th><th>Registered</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="facedTable">
+                <tr><td colspan="7" class="text-center text-muted" style="padding:24px"><span class="spinner" style="display:inline-block"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer no-print">
+            <div id="facedPagination" class="pagination"></div>
+          </div>
+        </div>
+      </div><!-- /viewList -->
+
+      <!-- FORM VIEW -->
+      <div id="viewForm" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon faced"><i class="fas fa-folder-open"></i></div>
+          <div><h2 id="formTitle">New Family Registration</h2><p>FACED Form</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back to List</button>
+            <button class="btn btn-indigo" onclick="saveFaced()"><i class="fas fa-save"></i> Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="facedId">
+
+        <!-- SECTION 1: LOCATION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-map-marker-alt"></i></div>
+            <span class="form-section-title">I. Location of the Affected Family</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Region</label>
+                <select id="loc_region" class="form-control">
+                  <option>Region VII - Central Visayas</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Province</label>
+                <select id="loc_province" class="form-control">
+                  <option>Bohol</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>District</label>
+                <select id="loc_district" class="form-control">
+                  <option>1st District</option><option>2nd District</option><option>3rd District</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>City/Municipality</label>
+                <input type="text" id="loc_municipality" class="form-control" value="Balilihan">
+              </div>
+              <div class="form-group">
+                <label>Barangay <span class="required">*</span></label>
+                <select id="loc_barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group">
+                <label>Evacuation Center/Site</label>
+                <input type="text" id="loc_evacuation" class="form-control" placeholder="Evacuation site name">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: HEAD OF FAMILY -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-user-tie"></i></div>
+            <span class="form-section-title">II. Head of Family Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Last Name <span class="required">*</span></label>
+                <input type="text" id="hof_lastname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>First Name <span class="required">*</span></label>
+                <input type="text" id="hof_firstname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Middle Name</label>
+                <input type="text" id="hof_middlename" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Extension (Jr., Sr., III)</label>
+                <input type="text" id="hof_extension" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" id="hof_birthdate" class="form-control dob-input" data-age-target="hof_age">
+              </div>
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="hof_age" class="form-control" min="0" max="150">
+              </div>
+              <div class="form-group">
+                <label>Place of Birth</label>
+                <input type="text" id="hof_birthplace" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Sex</label>
+                <select id="hof_sex" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Male</option><option>Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Civil Status</label>
+                <select id="hof_civil_status" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Single</option><option>Married</option><option>Widowed</option>
+                  <option>Separated</option><option>Cohabitation</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mother's Maiden Name</label>
+                <input type="text" id="hof_mothers_name" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Religion</label>
+                <input type="text" id="hof_religion" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Occupation</label>
+                <input type="text" id="hof_occupation" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Monthly Family Net Income (₱)</label>
+                <input type="number" id="hof_income" class="form-control" min="0">
+              </div>
+              <div class="form-group">
+                <label>ID Card Presented</label>
+                <input type="text" id="hof_id_type" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>ID Card Number</label>
+                <input type="text" id="hof_id_number" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Contact Number (Primary)</label>
+                <input type="text" id="hof_contact_primary" class="form-control" placeholder="09XXXXXXXXX">
+              </div>
+              <div class="form-group">
+                <label>Contact Number (Alternate)</label>
+                <input type="text" id="hof_contact_alternate" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: ADDRESS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-home"></i></div>
+            <span class="form-section-title">III. Permanent Address</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>House/Block No.</label>
+                <input type="text" id="addr_house" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Street</label>
+                <input type="text" id="addr_street" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Subdivision/Village</label>
+                <input type="text" id="addr_subdivision" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Barangay <span class="required">*</span></label>
+                <select id="addr_barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group">
+                <label>Municipality</label>
+                <input type="text" id="addr_municipality" class="form-control" value="Balilihan">
+              </div>
+              <div class="form-group">
+                <label>Province</label>
+                <input type="text" id="addr_province" class="form-control" value="Bohol">
+              </div>
+              <div class="form-group">
+                <label>Zipcode</label>
+                <input type="text" id="addr_zipcode" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: OTHERS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-info-circle"></i></div>
+            <span class="form-section-title">IV. Other Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <div class="checkbox-group">
+                  <input type="checkbox" id="is_4ps">
+                  <label for="is_4ps">4Ps Beneficiary</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>IP - Type of Ethnicity</label>
+                <input type="text" id="ip_ethnicity" class="form-control" placeholder="If applicable">
+              </div>
+              <div class="form-group">
+                <label>House Ownership</label>
+                <select id="house_ownership" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Owner</option><option>Renter</option><option>Sharer</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Shelter Damage Classification</label>
+                <select id="shelter_damage" class="form-control">
+                  <option value="">-- No Damage --</option>
+                  <option>Partially Damaged</option><option>Totally Damaged</option>
+                </select>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="form-grid form-grid-4">
+              <div class="form-group">
+                <label>No. of Older Persons</label>
+                <input type="number" id="vul_older" class="form-control" min="0" value="0">
+              </div>
+              <div class="form-group">
+                <label>No. of Pregnant Women</label>
+                <input type="number" id="vul_pregnant" class="form-control" min="0" value="0">
+              </div>
+              <div class="form-group">
+                <label>No. of Lactating Women</label>
+                <input type="number" id="vul_lactating" class="form-control" min="0" value="0">
+              </div>
+              <div class="form-group">
+                <label>No. of PWDs</label>
+                <input type="number" id="vul_pwd" class="form-control" min="0" value="0">
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Date Registered</label>
+                <input type="date" id="date_registered" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>LSWDO Officer</label>
+                <input type="text" id="lswdo_name" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: FAMILY MEMBERS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-users"></i></div>
+            <span class="form-section-title">V. Family Members</span>
+            <button class="btn btn-outline btn-sm" id="addMemberBtn" style="margin-left:auto" type="button">
+              <i class="fas fa-plus"></i> Add Member
+            </button>
+          </div>
+          <div class="form-section-body" style="padding:0">
+            <div class="table-wrapper">
+              <table id="membersTable">
+                <thead><tr>
+                  <th>Name</th><th>Relationship</th><th>Birthdate</th><th>Age</th>
+                  <th>Sex</th><th>Education</th><th>Occupation</th><th>Remarks</th><th>Status</th><th></th>
+                </tr></thead>
+                <tbody id="membersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 6: FAMILY ASSISTANCE RECORD -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(79,70,229,.1);color:var(--faced)"><i class="fas fa-hand-holding-heart"></i></div>
+            <span class="form-section-title">VI. Family Assistance Record</span>
+            <button class="btn btn-outline btn-sm" id="addAssistBtn" style="margin-left:auto" type="button">
+              <i class="fas fa-plus"></i> Add Record
+            </button>
+          </div>
+          <div class="form-section-body" style="padding:0">
+            <div class="table-wrapper">
+              <table id="assistanceTable">
+                <thead><tr>
+                  <th>Date</th><th>Receiver Name</th><th>Emergency/Disaster</th>
+                  <th>Assistance</th><th>Unit</th><th>Qty</th><th>Cost (₱)</th><th>Provider</th><th></th>
+                </tr></thead>
+                <tbody id="assistanceTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /viewForm -->
+
+      <!-- FAMILY PROFILE VIEW -->
+      <div id="viewProfile" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon faced"><i class="fas fa-folder-open"></i></div>
+          <div><h2>Family Profile</h2><p>Complete assistance history across all modules</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back</button>
+            <button class="btn btn-outline btn-sm" id="editFamilyBtn"><i class="fas fa-edit"></i> Edit</button>
+            <button class="btn btn-indigo btn-sm" onclick="printReport('Family Profile')"><i class="fas fa-print"></i> Print</button>
+          </div>
+        </div>
+        <div id="profileContent"><!-- injected --></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+let currentPage = 1;
+let editingId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.require()) return;
+  document.getElementById('sidebarMount').innerHTML = renderSidebar('faced.html');
+  document.getElementById('topbarMount').innerHTML = renderTopbar('FACED');
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-PH');
+  initSidebarActive();
+  initGlobalSearch();
+  populateBarangayDropdowns();
+  initMembersTable();
+  initAssistanceTable();
+
+  // Check for URL params
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'profile' && params.get('family_id')) {
+    loadFamilyProfile(params.get('family_id'));
+  } else {
+    loadFaced();
+  }
+});
+
+function showList() { document.getElementById('viewList').classList.remove('hidden'); document.getElementById('viewForm').classList.add('hidden'); document.getElementById('viewProfile').classList.add('hidden'); }
+function showForm(id = null) {
+  editingId = id;
+  document.getElementById('viewList').classList.add('hidden');
+  document.getElementById('viewForm').classList.remove('hidden');
+  document.getElementById('viewProfile').classList.add('hidden');
+  document.getElementById('formTitle').textContent = id ? 'Edit Family Registration' : 'New Family Registration';
+  if (!id) { resetForm(); } else { fetchAndPopulate(id); }
+}
+function showProfile() { document.getElementById('viewList').classList.add('hidden'); document.getElementById('viewForm').classList.add('hidden'); document.getElementById('viewProfile').classList.remove('hidden'); }
+
+function resetForm() {
+  document.getElementById('facedId').value = '';
+  ['hof_lastname','hof_firstname','hof_middlename','hof_extension','hof_birthdate','hof_age',
+   'hof_birthplace','hof_mothers_name','hof_religion','hof_occupation','hof_income',
+   'hof_id_type','hof_id_number','hof_contact_primary','hof_contact_alternate',
+   'addr_house','addr_street','addr_subdivision','addr_municipality','addr_zipcode',
+   'ip_ethnicity','date_registered','lswdo_name','vul_older','vul_pregnant','vul_lactating','vul_pwd',
+   'loc_evacuation'].forEach(id => { const el = document.getElementById(id); if (el) el.value = el.type === 'number' ? '0' : ''; });
+  document.getElementById('is_4ps').checked = false;
+  document.getElementById('membersTbody').innerHTML = '';
+  document.getElementById('assistanceTbody').innerHTML = '';
+}
+
+async function loadFaced() {
+  const search = document.getElementById('searchInput')?.value || '';
+  const barangay = document.getElementById('filterBarangay')?.value || '';
+  const q = new URLSearchParams({ page: currentPage, limit: 20, search, barangay }).toString();
+  try {
+    const data = await apiFetch(`/faced?${q}`);
+    renderFacedTable(data.records);
+    document.getElementById('facedCount').textContent = `${data.total} families`;
+    renderPagination('facedPagination', data.total, currentPage, 20, 'p => { currentPage = p; loadFaced(); }');
+  } catch {
+    // Demo
+    renderFacedTable([
+      {family_id:1,full_name:'Dela Cruz, Maria S.',barangay:'Cogon',member_count:5,is_4ps:true,date_registered:'2024-01-15'},
+      {family_id:2,full_name:'Reyes, Juan D.',barangay:'San Roque',member_count:3,is_4ps:false,date_registered:'2024-02-20'},
+      {family_id:3,full_name:'Santos, Ana M.',barangay:'Santo Niño',member_count:6,is_4ps:true,date_registered:'2024-03-10'},
+    ]);
+    document.getElementById('facedCount').textContent = '3 families (demo)';
+  }
+}
+
+function renderFacedTable(rows) {
+  const tb = document.getElementById('facedTable');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:24px">No records found</td></tr>'; return; }
+  tb.innerHTML = rows.map(r => `<tr>
+    <td><span class="family-id-badge"><i class="fas fa-folder"></i> FAM-${String(r.family_id).padStart(4,'0')}</span></td>
+    <td><strong>${fmt(r.full_name)}</strong></td>
+    <td>${fmt(r.barangay)}</td>
+    <td><span class="badge badge-blue">${r.member_count||0} members</span></td>
+    <td>${r.is_4ps ? '<span class="badge badge-green">Yes</span>' : '<span class="badge" style="background:#f1f5f9;color:#64748b">No</span>'}</td>
+    <td>${fmtDate(r.date_registered)}</td>
+    <td class="action-btns">
+      <button class="btn btn-outline btn-sm" onclick="loadFamilyProfile(${r.family_id})"><i class="fas fa-eye"></i></button>
+      <button class="btn btn-outline btn-sm" onclick="showForm(${r.family_id})"><i class="fas fa-edit"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function saveFaced() {
+  const payload = {
+    loc_region: document.getElementById('loc_region').value,
+    loc_province: document.getElementById('loc_province').value,
+    loc_district: document.getElementById('loc_district').value,
+    loc_municipality: document.getElementById('loc_municipality').value,
+    loc_barangay: document.getElementById('loc_barangay').value,
+    loc_evacuation: document.getElementById('loc_evacuation').value,
+    hof_lastname: document.getElementById('hof_lastname').value.trim(),
+    hof_firstname: document.getElementById('hof_firstname').value.trim(),
+    hof_middlename: document.getElementById('hof_middlename').value,
+    hof_extension: document.getElementById('hof_extension').value,
+    hof_birthdate: document.getElementById('hof_birthdate').value,
+    hof_age: document.getElementById('hof_age').value,
+    hof_birthplace: document.getElementById('hof_birthplace').value,
+    hof_sex: document.getElementById('hof_sex').value,
+    hof_civil_status: document.getElementById('hof_civil_status').value,
+    hof_mothers_name: document.getElementById('hof_mothers_name').value,
+    hof_religion: document.getElementById('hof_religion').value,
+    hof_occupation: document.getElementById('hof_occupation').value,
+    hof_income: document.getElementById('hof_income').value,
+    hof_id_type: document.getElementById('hof_id_type').value,
+    hof_id_number: document.getElementById('hof_id_number').value,
+    hof_contact_primary: document.getElementById('hof_contact_primary').value,
+    hof_contact_alternate: document.getElementById('hof_contact_alternate').value,
+    addr_house: document.getElementById('addr_house').value,
+    addr_street: document.getElementById('addr_street').value,
+    addr_subdivision: document.getElementById('addr_subdivision').value,
+    addr_barangay: document.getElementById('addr_barangay').value,
+    addr_municipality: document.getElementById('addr_municipality').value,
+    addr_province: document.getElementById('addr_province').value,
+    addr_zipcode: document.getElementById('addr_zipcode').value,
+    is_4ps: document.getElementById('is_4ps').checked,
+    ip_ethnicity: document.getElementById('ip_ethnicity').value,
+    house_ownership: document.getElementById('house_ownership').value,
+    shelter_damage: document.getElementById('shelter_damage').value,
+    vul_older: document.getElementById('vul_older').value,
+    vul_pregnant: document.getElementById('vul_pregnant').value,
+    vul_lactating: document.getElementById('vul_lactating').value,
+    vul_pwd: document.getElementById('vul_pwd').value,
+    date_registered: document.getElementById('date_registered').value,
+    lswdo_name: document.getElementById('lswdo_name').value,
+  };
+
+  if (!payload.hof_lastname || !payload.hof_firstname || !payload.loc_barangay) {
+    showToast('Please fill in required fields (Last Name, First Name, Barangay)', 'error'); return;
+  }
+
+  try {
+    if (editingId) {
+      await apiFetch(`/faced/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Family record updated successfully', 'success');
+    } else {
+      await apiFetch('/faced', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Family registered successfully', 'success');
+    }
+    showList(); loadFaced();
+  } catch {
+    showToast('Demo mode: Record saved locally', 'warning');
+    showList(); loadFaced();
+  }
+}
+
+async function loadFamilyProfile(familyId) {
+  showProfile();
+  const el = document.getElementById('profileContent');
+  el.innerHTML = '<div class="text-center" style="padding:40px"><span class="spinner" style="display:inline-block"></span></div>';
+  document.getElementById('editFamilyBtn').onclick = () => showForm(familyId);
+
+  try {
+    const data = await apiFetch(`/family-profile/${familyId}`);
+    renderProfile(data);
+  } catch {
+    // Demo profile
+    renderProfile({
+      family: { family_id: familyId, hof_lastname:'Dela Cruz', hof_firstname:'Maria', hof_middlename:'Santos', loc_barangay:'Cogon', hof_contact_primary:'09171234567', date_registered:'2024-01-15' },
+      members: [
+        {name:'Dela Cruz, Jose',relationship:'Spouse',age:45,sex:'Male',occupation:'Farmer'},
+        {name:'Dela Cruz, Pedro',relationship:'Son',age:18,sex:'Male',occupation:'Student'},
+      ],
+      assistance_history: [
+        {date:'2025-01-15',module:'AICS',beneficiary:'Maria Dela Cruz',assistance:'Medical',amount:5000,status:'Released'},
+        {date:'2024-12-10',module:'FACED',beneficiary:'Dela Cruz Family',assistance:'Food Packs',amount:2000,status:'Released'},
+        {date:'2024-11-05',module:'Senior',beneficiary:'Maria Dela Cruz',assistance:'Social Pension',amount:1500,status:'Released'},
+      ],
+      summary: { total_assistance: 8500, total_requests: 3, last_date: '2025-01-15' }
+    });
+  }
+}
+
+function renderProfile(data) {
+  const f = data.family;
+  const fullName = `${f.hof_lastname || ''}, ${f.hof_firstname || ''} ${f.hof_middlename || ''}`.trim();
+  const el = document.getElementById('profileContent');
+  el.innerHTML = `
+    <div class="profile-header">
+      <div class="profile-avatar"><i class="fas fa-folder-open"></i></div>
+      <div>
+        <div class="profile-name">${fullName}</div>
+        <div class="profile-meta">
+          <i class="fas fa-map-marker-alt"></i> Brgy. ${fmt(f.loc_barangay)}, Balilihan, Bohol
+          &nbsp;&bull;&nbsp;<i class="fas fa-phone"></i> ${fmt(f.hof_contact_primary)}
+          &nbsp;&bull;&nbsp;<i class="fas fa-calendar"></i> Registered: ${fmtDate(f.date_registered)}
+        </div>
+      </div>
+      <div class="profile-id">
+        Family ID<span>FAM-${String(f.family_id).padStart(4,'0')}</span>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px">
+      <div class="stat-card indigo">
+        <div class="stat-icon indigo"><i class="fas fa-hand-holding-heart"></i></div>
+        <div><div class="stat-value">${fmtCurrency(data.summary?.total_assistance||0)}</div><div class="stat-label">Total Assistance</div></div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fas fa-file-alt"></i></div>
+        <div><div class="stat-value">${data.summary?.total_requests||0}</div><div class="stat-label">Total Requests</div></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+        <div><div class="stat-value" style="font-size:16px">${fmtDate(data.summary?.last_date)||'—'}</div><div class="stat-label">Last Assistance</div></div>
+      </div>
+    </div>
+
+    <!-- Members -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-users" style="color:var(--faced)"></i> Family Members (${(data.members||[]).length})</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Name</th><th>Relationship</th><th>Age</th><th>Sex</th><th>Occupation</th></tr></thead>
+          <tbody>
+            ${(data.members||[]).map(m=>`<tr>
+              <td>${fmt(m.name)}</td><td>${fmt(m.relationship)}</td>
+              <td>${fmt(m.age)}</td><td>${fmt(m.sex)}</td><td>${fmt(m.occupation)}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted" style="padding:16px">No members recorded</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Assistance History -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-history" style="color:var(--accent)"></i> Complete Assistance History (All Modules)</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="history-table">
+          <thead><tr><th>Date</th><th>Module</th><th>Beneficiary</th><th>Assistance</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            ${(data.assistance_history||[]).map(r=>{
+              const modColors = {AICS:'blue',FACED:'indigo',Senior:'purple','Solo Parent':'green',ECCD:'orange',PWD:'red'};
+              return `<tr>
+                <td>${fmtDate(r.date)}</td>
+                <td><span class="badge badge-${modColors[r.module]||'blue'}">${fmt(r.module)}</span></td>
+                <td>${fmt(r.beneficiary)}</td>
+                <td>${fmt(r.assistance)}</td>
+                <td>${r.amount?fmtCurrency(r.amount):'—'}</td>
+                <td>${statusBadge(r.status)}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted" style="padding:24px">No assistance history</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function initMembersTable() {
+  document.getElementById('addMemberBtn').addEventListener('click', () => {
+    const tbody = document.getElementById('membersTbody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="form-control" style="min-width:150px" placeholder="Full Name"></td>
+      <td><select class="form-control"><option>Son</option><option>Daughter</option><option>Spouse</option><option>Parent</option><option>Sibling</option><option>Other</option></select></td>
+      <td><input type="date" class="form-control age-calc"></td>
+      <td><input type="number" class="form-control age-display" style="width:60px" min="0"></td>
+      <td><select class="form-control"><option>Male</option><option>Female</option></select></td>
+      <td><select class="form-control"><option>None</option><option>Elementary</option><option>High School</option><option>College</option><option>Vocational</option></select></td>
+      <td><input type="text" class="form-control" placeholder="Occupation"></td>
+      <td><input type="text" class="form-control" placeholder="Remarks"></td>
+      <td><select class="form-control"><option>Active</option><option>Deceased</option></select></td>
+      <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-times"></i></button></td>`;
+    tbody.appendChild(tr);
+    tr.querySelector('.remove-row').addEventListener('click', () => tr.remove());
+    tr.querySelector('.age-calc').addEventListener('change', function() { calcAge(this); });
+  });
+}
+
+function initAssistanceTable() {
+  document.getElementById('addAssistBtn').addEventListener('click', () => {
+    const tbody = document.getElementById('assistanceTbody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="date" class="form-control" style="min-width:130px"></td>
+      <td><input type="text" class="form-control" placeholder="Receiver Name" style="min-width:140px"></td>
+      <td><input type="text" class="form-control" placeholder="Emergency/Disaster" style="min-width:140px"></td>
+      <td><input type="text" class="form-control" placeholder="Type of Assistance"></td>
+      <td><input type="text" class="form-control" placeholder="Unit" style="width:80px"></td>
+      <td><input type="number" class="form-control" style="width:60px" min="0"></td>
+      <td><input type="number" class="form-control" style="width:90px" min="0" step="0.01"></td>
+      <td><input type="text" class="form-control" placeholder="Provider"></td>
+      <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-times"></i></button></td>`;
+    tbody.appendChild(tr);
+    tr.querySelector('.remove-row').addEventListener('click', () => tr.remove());
+  });
+}
+
+async function fetchAndPopulate(id) {
+  try {
+    const data = await apiFetch(`/faced/${id}`);
+    const f = data;
+    Object.keys(f).forEach(k => {
+      const el = document.getElementById(k);
+      if (el) { if (el.type === 'checkbox') el.checked = !!f[k]; else el.value = f[k] || ''; }
+    });
+  } catch { showToast('Failed to load record', 'error'); }
+}
+</script>
+</body>
+</html>

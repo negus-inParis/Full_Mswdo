@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ECCD — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <div class="print-header">
+        <h1>Municipality of Balilihan, Bohol</h1>
+        <p>ECCD — Early Childhood Care and Development</p>
+        <p>Generated: <span id="printDate"></span></p><hr>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="viewList">
+        <div class="page-header no-print">
+          <div class="page-header-icon eccd"><i class="fas fa-cube"></i></div>
+          <div><h2>ECCD</h2><p>Early Childhood Care and Development</p></div>
+          <div class="page-header-actions">
+            <select id="filterBarangay" class="form-control barangay-select" style="width:180px" onchange="loadECCD()"></select>
+            <select id="filterSex" class="form-control" style="width:120px" onchange="loadECCD()">
+              <option value="">All Sex</option><option>Male</option><option>Female</option>
+            </select>
+            <input type="text" id="searchInput" class="form-control" placeholder="Search child…" style="width:180px" oninput="loadECCD()">
+            <button class="btn btn-orange" onclick="showForm()"><i class="fas fa-plus"></i> Register Child</button>
+          </div>
+        </div>
+
+        <div class="card mod-eccd">
+          <div class="card-header">
+            <span class="card-title"><i class="fas fa-cube" style="color:var(--eccd)"></i> Child Development Center Registration</span>
+            <button class="btn btn-outline btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Family ID</th><th>Child Name</th><th>Age</th><th>Sex</th><th>Barangay</th>
+                <th>Guardian</th><th>Registered</th><th>Language</th><th>Date Enrolled</th><th class="no-print">Actions</th>
+              </tr></thead>
+              <tbody id="eccdTable">
+                <tr><td colspan="10" class="text-center text-muted" style="padding:24px">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer no-print" style="display:flex;justify-content:space-between;align-items:center">
+            <span class="text-sm text-muted" id="eccdCount">0 records</span>
+            <div id="eccdPagination" class="pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM VIEW -->
+      <div id="viewForm" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon eccd"><i class="fas fa-cube"></i></div>
+          <div><h2 id="formTitle">Register Child — ECCD</h2><p>Child Development Center Registration Form</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back</button>
+            <button class="btn btn-orange" onclick="saveECCD()"><i class="fas fa-save"></i> Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="eccdId">
+
+        <!-- Family Link -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(234,88,12,.1);color:var(--eccd)"><i class="fas fa-link"></i></div>
+            <span class="form-section-title">Family Link (FACED)</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Family ID (from FACED)</label>
+                <input type="number" id="family_id" class="form-control" placeholder="Enter Family ID">
+              </div>
+              <div class="form-group"><label>Date Accomplished</label>
+                <input type="date" id="date_accomplished" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- REGISTRATION FORM (Form 1) -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(234,88,12,.1);color:var(--eccd)"><i class="fas fa-star"></i></div>
+            <span class="form-section-title">Registration Form for Child Development Center</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Child's Last Name <span class="required">*</span></label>
+                <input type="text" id="child_lastname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Child's First Name <span class="required">*</span></label>
+                <input type="text" id="child_firstname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Middle Name</label>
+                <input type="text" id="child_middlename" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Sex</label>
+                <select id="child_sex" class="form-control">
+                  <option value="">-- Select --</option><option>Male</option><option>Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Birthday</label>
+                <input type="date" id="child_birthday" class="form-control dob-input" data-age-target="child_age">
+              </div>
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="child_age" class="form-control" min="0" max="10">
+              </div>
+              <div class="form-group col-span-2">
+                <label>Address <span class="required">*</span></label>
+                <input type="text" id="child_address" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Barangay <span class="required">*</span></label>
+                <select id="child_barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group">
+                <label>Guardian</label>
+                <input type="text" id="guardian_name" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Relationship to Child</label>
+                <input type="text" id="guardian_relationship" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Registered</label>
+                <select id="child_registered" class="form-control">
+                  <option>Yes</option><option>No</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Child's First Language</label>
+                <select id="first_language" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Tagalog</option><option>Visayan</option><option>Ilocano</option><option>Bicolnon</option><option>Others</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Second Language</label>
+                <input type="text" id="second_language" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Guardian Email Address</label>
+                <input type="email" id="guardian_email" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PARENT/GUARDIAN INFO -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(234,88,12,.1);color:var(--eccd)"><i class="fas fa-users"></i></div>
+            <span class="form-section-title">Parent / Guardian Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="section-divider"><span>Mother</span></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Mother's Name</label><input type="text" id="mother_name" class="form-control"></div>
+              <div class="form-group"><label>Occupation</label><input type="text" id="mother_occupation" class="form-control"></div>
+              <div class="form-group col-span-2"><label>Address</label><input type="text" id="mother_address" class="form-control"></div>
+              <div class="form-group"><label>Home Contact</label><input type="text" id="mother_contact_home" class="form-control"></div>
+              <div class="form-group"><label>Work Contact</label><input type="text" id="mother_contact_work" class="form-control"></div>
+            </div>
+            <div class="section-divider"><span>Father</span></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Father's Name</label><input type="text" id="father_name" class="form-control"></div>
+              <div class="form-group"><label>Occupation</label><input type="text" id="father_occupation" class="form-control"></div>
+              <div class="form-group col-span-2"><label>Address</label><input type="text" id="father_address" class="form-control"></div>
+              <div class="form-group"><label>Home Contact</label><input type="text" id="father_contact_home" class="form-control"></div>
+              <div class="form-group"><label>Work Contact</label><input type="text" id="father_contact_work" class="form-control"></div>
+            </div>
+            <div class="section-divider"><span>Emergency Contact</span></div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Emergency Contact Name</label><input type="text" id="emerg_name" class="form-control"></div>
+              <div class="form-group"><label>Relationship</label><input type="text" id="emerg_relationship" class="form-control"></div>
+              <div class="form-group"><label>Home Contact</label><input type="text" id="emerg_contact_home" class="form-control"></div>
+              <div class="form-group"><label>Work Contact</label><input type="text" id="emerg_contact_work" class="form-control"></div>
+            </div>
+            <div class="form-grid form-grid-2 mt-3">
+              <div class="form-group"><label>Accomplished by (Parent/Guardian)</label><input type="text" id="accomplished_by" class="form-control"></div>
+              <div class="form-group"><label>Reviewed by (CDT)</label><input type="text" id="reviewed_by" class="form-control"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHILD'S PROFILE (Form 2) -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(234,88,12,.1);color:var(--eccd)"><i class="fas fa-child"></i></div>
+            <span class="form-section-title">Form 2 — Child's Profile</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group"><label>Birth Order</label><input type="number" id="birth_order" class="form-control" min="1"></div>
+              <div class="form-group"><label>Born At</label>
+                <select id="born_at" class="form-control"><option>Hospital</option><option>Health Center</option><option>Home</option></select>
+              </div>
+              <div class="form-group"><label>Mother Tongue</label>
+                <select id="mother_tongue" class="form-control">
+                  <option>Tagalog</option><option>Visayan</option><option>Ilocano</option><option>Bicolnon</option><option>Others</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Other Dialect at Home</label><input type="text" id="other_dialect" class="form-control"></div>
+              <div class="form-group"><label>Height (cm)</label><input type="number" id="child_height" class="form-control" step="0.1"></div>
+              <div class="form-group"><label>Weight (kg)</label><input type="number" id="child_weight" class="form-control" step="0.1"></div>
+              <div class="form-group"><label>Left Handed</label>
+                <select id="left_handed" class="form-control"><option value="">-- Select --</option><option>Yes</option><option>No</option></select>
+              </div>
+            </div>
+
+            <hr class="divider">
+            <p style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Health Data &amp; Records</p>
+            <div class="form-grid form-grid-3">
+              <div class="form-group"><label>ECCD Card</label>
+                <select id="has_eccd_card" class="form-control"><option>Yes</option><option>No</option></select>
+              </div>
+              <div class="form-group"><label>Mother &amp; Child Book</label>
+                <select id="has_mc_book" class="form-control"><option>Yes</option><option>No</option></select>
+              </div>
+            </div>
+
+            <hr class="divider">
+            <p style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Vaccination Records</p>
+            <div class="form-grid form-grid-4">
+              ${['BCG','DPT','Oral Polio','Hepa B','Measles','Others'].map(v => `
+              <div class="form-group">
+                <label>${v}</label>
+                <select id="vax_${v.replace(/\s+/g,'_').replace('/','').toLowerCase()}" class="form-control">
+                  <option>Yes</option><option>No</option><option>Don't Know</option>
+                </select>
+              </div>`).join('')}
+            </div>
+
+            <hr class="divider">
+            <p style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Physical Attributes</p>
+            <div class="form-group mb-3">
+              <label>Physical Deformity (check all that apply)</label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">
+                ${['Hare Lip','Disabled Leg','Cross-Eyed (Duling)','Disabled Arm or Hand','Deaf','Deformity in Fingers/Toes','Blind'].map(d => `
+                <div class="checkbox-group">
+                  <input type="checkbox" id="phys_${d.replace(/[\s()/]/g,'_').toLowerCase()}" value="${d}">
+                  <label for="phys_${d.replace(/[\s()/]/g,'_').toLowerCase()}">${d}</label>
+                </div>`).join('')}
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Problems with (check all that apply)</label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">
+                ${['Behavior','Speaking','Hearing','Vision'].map(p => `
+                <div class="checkbox-group">
+                  <input type="checkbox" id="prob_${p.toLowerCase()}" value="${p}">
+                  <label for="prob_${p.toLowerCase()}">${p}</label>
+                </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /viewForm -->
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+let currentPage = 1, editingId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.require()) return;
+  document.getElementById('sidebarMount').innerHTML = renderSidebar('eccd.html');
+  document.getElementById('topbarMount').innerHTML = renderTopbar('ECCD');
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-PH');
+  initSidebarActive(); initGlobalSearch(); populateBarangayDropdowns();
+  document.getElementById('date_accomplished').value = new Date().toISOString().split('T')[0];
+  loadECCD();
+});
+
+function showList() { document.getElementById('viewList').classList.remove('hidden'); document.getElementById('viewForm').classList.add('hidden'); }
+function showForm(id = null) {
+  editingId = id;
+  document.getElementById('viewList').classList.add('hidden');
+  document.getElementById('viewForm').classList.remove('hidden');
+  document.getElementById('formTitle').textContent = id ? 'Edit ECCD Record' : 'Register Child — ECCD';
+  if (!id) resetForm(); else fetchAndPopulate(id);
+}
+
+function resetForm() {
+  document.querySelectorAll('#viewForm input:not([type=checkbox]), #viewForm select, #viewForm textarea').forEach(el => {
+    if (el.type === 'checkbox') el.checked = false;
+    else el.value = el.tagName === 'SELECT' ? el.options[0]?.value || '' : '';
+  });
+  document.getElementById('date_accomplished').value = new Date().toISOString().split('T')[0];
+  populateBarangayDropdowns();
+}
+
+async function loadECCD() {
+  const search = document.getElementById('searchInput')?.value || '';
+  const barangay = document.getElementById('filterBarangay')?.value || '';
+  const sex = document.getElementById('filterSex')?.value || '';
+  try {
+    const data = await apiFetch(`/eccd?page=${currentPage}&limit=20&search=${encodeURIComponent(search)}&barangay=${encodeURIComponent(barangay)}&sex=${encodeURIComponent(sex)}`);
+    renderTable(data.records || []);
+    document.getElementById('eccdCount').textContent = `${data.total || 0} records`;
+    renderPagination('eccdPagination', data.total, currentPage, 20, 'p => { currentPage = p; loadECCD(); }');
+  } catch {
+    renderTable([
+      { id:1, family_id:1, child_lastname:'Dela Cruz', child_firstname:'Maria Jr.', child_age:4, child_sex:'Female', child_barangay:'Cogon', guardian_name:'Maria Dela Cruz', child_registered:'Yes', first_language:'Visayan', date_accomplished:'2024-06-01' },
+      { id:2, family_id:2, child_lastname:'Reyes', child_firstname:'Juan Jr.', child_age:3, child_sex:'Male', child_barangay:'San Roque', guardian_name:'Ana Reyes', child_registered:'Yes', first_language:'Visayan', date_accomplished:'2024-07-15' },
+      { id:3, family_id:4, child_lastname:'Santos', child_firstname:'Ana', child_age:5, child_sex:'Female', child_barangay:'Santo Niño', guardian_name:'Jose Santos', child_registered:'No', first_language:'Tagalog', date_accomplished:'2024-08-20' },
+    ]);
+    document.getElementById('eccdCount').textContent = '3 records (demo)';
+  }
+}
+
+function renderTable(rows) {
+  const tb = document.getElementById('eccdTable');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="10" class="text-center text-muted" style="padding:24px">No records found</td></tr>'; return; }
+  tb.innerHTML = rows.map(r => `<tr>
+    <td><span class="family-id-badge"><i class="fas fa-folder"></i> FAM-${String(r.family_id||0).padStart(4,'0')}</span></td>
+    <td><strong>${fmt(r.child_lastname)}, ${fmt(r.child_firstname)} ${fmt(r.child_middlename||'')}</strong></td>
+    <td>${fmt(r.child_age)}</td>
+    <td>${fmt(r.child_sex)}</td>
+    <td>${fmt(r.child_barangay)}</td>
+    <td>${fmt(r.guardian_name)}</td>
+    <td>${r.child_registered === 'Yes' ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-red">No</span>'}</td>
+    <td>${fmt(r.first_language)}</td>
+    <td>${fmtDate(r.date_accomplished)}</td>
+    <td class="action-btns no-print">
+      <button class="btn btn-outline btn-sm" onclick="showForm(${r.id})" title="Edit"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-outline btn-sm" onclick="window.location.href='faced.html?family_id=${r.family_id}&view=profile'" title="Family Profile"><i class="fas fa-external-link-alt"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function saveECCD() {
+  // Collect physical deformities checked
+  const deformities = [];
+  document.querySelectorAll('[id^="phys_"]:checked').forEach(cb => deformities.push(cb.value));
+  const problems = [];
+  document.querySelectorAll('[id^="prob_"]:checked').forEach(cb => problems.push(cb.value));
+
+  const payload = {
+    family_id: document.getElementById('family_id').value || null,
+    date_accomplished: document.getElementById('date_accomplished').value,
+    child_lastname: document.getElementById('child_lastname').value.trim(),
+    child_firstname: document.getElementById('child_firstname').value.trim(),
+    child_middlename: document.getElementById('child_middlename').value,
+    child_sex: document.getElementById('child_sex').value,
+    child_birthday: document.getElementById('child_birthday').value,
+    child_age: document.getElementById('child_age').value,
+    child_address: document.getElementById('child_address').value,
+    child_barangay: document.getElementById('child_barangay').value,
+    guardian_name: document.getElementById('guardian_name').value,
+    guardian_relationship: document.getElementById('guardian_relationship').value,
+    child_registered: document.getElementById('child_registered').value,
+    first_language: document.getElementById('first_language').value,
+    second_language: document.getElementById('second_language').value,
+    guardian_email: document.getElementById('guardian_email').value,
+    mother_name: document.getElementById('mother_name').value,
+    mother_occupation: document.getElementById('mother_occupation').value,
+    mother_address: document.getElementById('mother_address').value,
+    mother_contact_home: document.getElementById('mother_contact_home').value,
+    mother_contact_work: document.getElementById('mother_contact_work').value,
+    father_name: document.getElementById('father_name').value,
+    father_occupation: document.getElementById('father_occupation').value,
+    father_address: document.getElementById('father_address').value,
+    father_contact_home: document.getElementById('father_contact_home').value,
+    father_contact_work: document.getElementById('father_contact_work').value,
+    emerg_name: document.getElementById('emerg_name').value,
+    emerg_relationship: document.getElementById('emerg_relationship').value,
+    emerg_contact_home: document.getElementById('emerg_contact_home').value,
+    emerg_contact_work: document.getElementById('emerg_contact_work').value,
+    accomplished_by: document.getElementById('accomplished_by').value,
+    reviewed_by: document.getElementById('reviewed_by').value,
+    birth_order: document.getElementById('birth_order').value,
+    born_at: document.getElementById('born_at').value,
+    mother_tongue: document.getElementById('mother_tongue').value,
+    other_dialect: document.getElementById('other_dialect').value,
+    child_height: document.getElementById('child_height').value,
+    child_weight: document.getElementById('child_weight').value,
+    left_handed: document.getElementById('left_handed').value,
+    has_eccd_card: document.getElementById('has_eccd_card').value,
+    has_mc_book: document.getElementById('has_mc_book').value,
+    vax_bcg: document.getElementById('vax_bcg').value,
+    vax_dpt: document.getElementById('vax_dpt').value,
+    vax_oral_polio: document.getElementById('vax_oral_polio').value,
+    vax_hepa_b: document.getElementById('vax_hepa_b').value,
+    vax_measles: document.getElementById('vax_measles').value,
+    vax_others: document.getElementById('vax_others').value,
+    physical_deformities: deformities.join(','),
+    problems: problems.join(','),
+  };
+
+  if (!payload.child_lastname || !payload.child_firstname) { showToast('Child name is required', 'error'); return; }
+  if (!payload.child_barangay) { showToast('Barangay is required', 'error'); return; }
+
+  try {
+    if (editingId) {
+      await apiFetch(`/eccd/${editingId}`, { method:'PUT', body:JSON.stringify(payload) });
+      showToast('ECCD record updated', 'success');
+    } else {
+      await apiFetch('/eccd', { method:'POST', body:JSON.stringify(payload) });
+      showToast('Child registered successfully', 'success');
+    }
+    showList(); loadECCD();
+  } catch { showToast('Demo mode: Record saved', 'warning'); showList(); loadECCD(); }
+}
+
+async function fetchAndPopulate(id) {
+  try {
+    const data = await apiFetch(`/eccd/${id}`);
+    Object.keys(data).forEach(k => {
+      const el = document.getElementById(k);
+      if (el) { if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] || ''; }
+    });
+    // Restore checkboxes
+    if (data.physical_deformities) {
+      data.physical_deformities.split(',').forEach(v => {
+        const cb = document.querySelector(`[value="${v.trim()}"][id^="phys_"]`);
+        if (cb) cb.checked = true;
+      });
+    }
+    if (data.problems) {
+      data.problems.split(',').forEach(v => {
+        const cb = document.querySelector(`[value="${v.trim()}"][id^="prob_"]`);
+        if (cb) cb.checked = true;
+      });
+    }
+    document.getElementById('eccdId').value = id;
+    populateBarangayDropdowns();
+  } catch { showToast('Failed to load record', 'error'); }
+}
+</script>
+</body>
+</html>

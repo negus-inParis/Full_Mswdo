@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solo Parent — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <div class="print-header">
+        <h1>Municipality of Balilihan, Bohol</h1>
+        <p>Solo Parent Registry</p>
+        <p>Generated: <span id="printDate"></span></p><hr>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="viewList">
+        <div class="page-header no-print">
+          <div class="page-header-icon solo"><i class="fas fa-file"></i></div>
+          <div><h2>Solo Parent</h2><p>Solo Parent Registration &amp; ID Issuance</p></div>
+          <div class="page-header-actions">
+            <select id="filterBarangay" class="form-control barangay-select" style="width:180px" onchange="loadSoloParent()"></select>
+            <select id="filterStatus" class="form-control" style="width:150px" onchange="loadSoloParent()">
+              <option value="">All Status</option>
+              <option>New</option><option>Approved</option><option>Renewal</option><option>Disapproved</option>
+            </select>
+            <input type="text" id="searchInput" class="form-control" placeholder="Search solo parent…" style="width:180px" oninput="loadSoloParent()">
+            <button class="btn btn-green" onclick="showForm()"><i class="fas fa-plus"></i> New Registration</button>
+          </div>
+        </div>
+
+        <div class="card mod-solo">
+          <div class="card-header">
+            <span class="card-title">Solo Parent Registry</span>
+            <button class="btn btn-outline btn-sm no-print" onclick="printReport('Solo Parent Report')"><i class="fas fa-print"></i> Print</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Family ID</th><th>Name</th><th>Age</th><th>Sex</th><th>Barangay</th>
+                <th>ID Number</th><th>Category</th><th>Date Issued</th><th>Status</th><th class="no-print">Actions</th>
+              </tr></thead>
+              <tbody id="soloTable">
+                <tr><td colspan="10" class="text-center text-muted" style="padding:24px">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer no-print">
+            <div id="soloPagination" class="pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM VIEW -->
+      <div id="viewForm" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon solo"><i class="fas fa-file"></i></div>
+          <div><h2 id="formTitle">Solo Parent Registration Form</h2><p>SPD/SPO Office</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back</button>
+            <button class="btn btn-green" onclick="saveSoloParent()"><i class="fas fa-save"></i> Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="soloId">
+
+        <!-- Family Link -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-link"></i></div>
+            <span class="form-section-title">Family Link (FACED)</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Family ID</label>
+                <input type="number" id="family_id" class="form-control" placeholder="Enter Family ID">
+              </div>
+              <div class="form-group"><label>Date of Form</label>
+                <input type="date" id="date_form" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 1: IDENTIFYING INFORMATION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-user"></i></div>
+            <span class="form-section-title">1. Identifying Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Last Name <span class="required">*</span></label>
+                <input type="text" id="lastname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>First Name <span class="required">*</span></label>
+                <input type="text" id="firstname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Middle Name</label>
+                <input type="text" id="middlename" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="age" class="form-control" min="0">
+              </div>
+              <div class="form-group">
+                <label>Sex</label>
+                <select id="sex" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Male</option><option>Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" id="dob" class="form-control dob-input" data-age-target="age">
+              </div>
+              <div class="form-group">
+                <label>Place of Birth</label>
+                <input type="text" id="pob" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Civil Status</label>
+                <select id="civil_status" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Single</option><option>Married</option><option>Widowed</option>
+                  <option>Separated</option><option>Annulled</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Educational Attainment</label>
+                <select id="education" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>None</option><option>Elementary</option><option>Junior High School</option>
+                  <option>Senior High School</option><option>College</option><option>Vocational</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Religion</label>
+                <input type="text" id="religion" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Occupation</label>
+                <input type="text" id="occupation" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Monthly Income (₱)</label>
+                <input type="number" id="monthly_income" class="form-control" min="0">
+              </div>
+              <div class="form-group">
+                <label>Company/Agency</label>
+                <input type="text" id="company" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="email" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Contact Number</label>
+                <input type="text" id="contact_number" class="form-control">
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="form-group">
+              <label>Complete Address</label>
+              <input type="text" id="address" class="form-control" placeholder="House No., Street, Subdivision">
+            </div>
+            <div class="form-grid form-grid-3 mt-2">
+              <div class="form-group">
+                <label>Barangay <span class="required">*</span></label>
+                <select id="barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group">
+                <label>Municipality</label>
+                <input type="text" id="municipality" class="form-control" value="Balilihan">
+              </div>
+              <div class="form-group">
+                <label>Province</label>
+                <input type="text" id="province" class="form-control" value="Bohol">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: FAMILY COMPOSITION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-users"></i></div>
+            <span class="form-section-title">2. Family Composition</span>
+            <button type="button" id="addFamilyBtn" class="btn btn-outline btn-sm" style="margin-left:auto">
+              <i class="fas fa-plus"></i> Add Member
+            </button>
+          </div>
+          <div class="form-section-body" style="padding:0">
+            <div class="table-wrapper">
+              <table>
+                <thead><tr>
+                  <th>Name</th><th>Relationship</th><th>Age</th><th>Birthday</th>
+                  <th>Civil Status</th><th>Education</th><th>Occupation</th><th>Monthly Income (₱)</th><th></th>
+                </tr></thead>
+                <tbody id="soloFamilyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3 & 4 -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-info-circle"></i></div>
+            <span class="form-section-title">3 &amp; 4. Classification &amp; Needs</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Reason for Being a Solo Parent (Classification)</label>
+                <textarea id="reason" class="form-control"></textarea>
+              </div>
+              <div class="form-group">
+                <label>Needs/Problems as Solo Parent</label>
+                <textarea id="needs" class="form-control"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: EMERGENCY CONTACT -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-phone-alt"></i></div>
+            <span class="form-section-title">5. In Case of Emergency</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Emergency Contact Name</label>
+                <input type="text" id="emergency_name" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Relationship</label>
+                <input type="text" id="emergency_relationship" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Address</label>
+                <input type="text" id="emergency_address" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Contact Number</label>
+                <input type="text" id="emergency_contact" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOR SPD/SPO USE ONLY -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(22,163,74,.1);color:var(--solo)"><i class="fas fa-stamp"></i></div>
+            <span class="form-section-title">For SPD/SPO Use Only</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Status</label>
+                <select id="status" class="form-control">
+                  <option>New</option><option>Approved</option><option>Renewal</option><option>Disapproved</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Solo Parent Category</label>
+                <input type="text" id="sp_category" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Solo Parent ID Number</label>
+                <input type="text" id="sp_id_number" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Date of Issuance</label>
+                <input type="date" id="date_issuance" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /viewForm -->
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+let currentPage=1, editingId=null;
+
+document.addEventListener('DOMContentLoaded',()=>{
+  if(!Auth.require())return;
+  document.getElementById('sidebarMount').innerHTML=renderSidebar('solo_parent.html');
+  document.getElementById('topbarMount').innerHTML=renderTopbar('Solo Parent');
+  document.getElementById('printDate').textContent=new Date().toLocaleDateString('en-PH');
+  initSidebarActive();initGlobalSearch();populateBarangayDropdowns();
+  document.getElementById('date_form').value=new Date().toISOString().split('T')[0];
+  initFamilyTable();loadSoloParent();
+});
+
+function showList(){document.getElementById('viewList').classList.remove('hidden');document.getElementById('viewForm').classList.add('hidden');}
+function showForm(id=null){
+  editingId=id;
+  document.getElementById('viewList').classList.add('hidden');
+  document.getElementById('viewForm').classList.remove('hidden');
+  document.getElementById('formTitle').textContent=id?'Edit Solo Parent Record':'Solo Parent Registration Form';
+  if(!id)resetForm();else fetchAndPopulate(id);
+}
+
+function resetForm(){
+  ['soloId','family_id','lastname','firstname','middlename','age','dob','pob','religion',
+   'occupation','monthly_income','company','email','contact_number','address','municipality','province',
+   'reason','needs','emergency_name','emergency_relationship','emergency_address','emergency_contact',
+   'sp_id_number','sp_category','date_issuance'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('soloFamilyTbody').innerHTML='';
+  populateBarangayDropdowns();
+}
+
+async function loadSoloParent(){
+  const search=document.getElementById('searchInput')?.value||'';
+  const barangay=document.getElementById('filterBarangay')?.value||'';
+  const status=document.getElementById('filterStatus')?.value||'';
+  try{
+    const data=await apiFetch(`/solo-parent?page=${currentPage}&limit=20&search=${encodeURIComponent(search)}&barangay=${encodeURIComponent(barangay)}&status=${encodeURIComponent(status)}`);
+    renderTable(data.records);
+    renderPagination('soloPagination',data.total,currentPage,20,'p=>{currentPage=p;loadSoloParent();}');
+  }catch{
+    renderTable([
+      {id:1,family_id:1,full_name:'Garcia, Rosa M.',age:32,sex:'Female',barangay:'Cogon',sp_id_number:'SP-2024-001',sp_category:'Unmarried Mother',date_issuance:'2024-01-15',status:'Approved'},
+      {id:2,family_id:2,full_name:'Torres, Eduardo J.',age:28,sex:'Male',barangay:'San Roque',sp_id_number:'SP-2024-002',sp_category:'Widower',date_issuance:'2024-02-20',status:'New'},
+    ]);
+  }
+}
+
+function renderTable(rows){
+  const tb=document.getElementById('soloTable');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="10" class="text-center text-muted" style="padding:24px">No records found</td></tr>';return;}
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td><span class="family-id-badge"><i class="fas fa-folder"></i> FAM-${String(r.family_id||0).padStart(4,'0')}</span></td>
+    <td><strong>${fmt(r.full_name)}</strong></td>
+    <td>${fmt(r.age)}</td>
+    <td>${fmt(r.sex)}</td>
+    <td>${fmt(r.barangay)}</td>
+    <td>${fmt(r.sp_id_number)}</td>
+    <td>${fmt(r.sp_category)}</td>
+    <td>${fmtDate(r.date_issuance)}</td>
+    <td>${statusBadge(r.status||'New')}</td>
+    <td class="action-btns no-print">
+      <button class="btn btn-outline btn-sm" onclick="showForm(${r.id})"><i class="fas fa-edit"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function saveSoloParent(){
+  const payload={
+    family_id:document.getElementById('family_id').value,
+    lastname:document.getElementById('lastname').value.trim(),
+    firstname:document.getElementById('firstname').value.trim(),
+    middlename:document.getElementById('middlename').value,
+    age:document.getElementById('age').value,
+    sex:document.getElementById('sex').value,
+    dob:document.getElementById('dob').value,
+    pob:document.getElementById('pob').value,
+    civil_status:document.getElementById('civil_status').value,
+    education:document.getElementById('education').value,
+    religion:document.getElementById('religion').value,
+    occupation:document.getElementById('occupation').value,
+    monthly_income:document.getElementById('monthly_income').value,
+    company:document.getElementById('company').value,
+    email:document.getElementById('email').value,
+    contact_number:document.getElementById('contact_number').value,
+    address:document.getElementById('address').value,
+    barangay:document.getElementById('barangay').value,
+    municipality:document.getElementById('municipality').value,
+    province:document.getElementById('province').value,
+    reason:document.getElementById('reason').value,
+    needs:document.getElementById('needs').value,
+    emergency_name:document.getElementById('emergency_name').value,
+    emergency_relationship:document.getElementById('emergency_relationship').value,
+    emergency_address:document.getElementById('emergency_address').value,
+    emergency_contact:document.getElementById('emergency_contact').value,
+    status:document.getElementById('status').value,
+    sp_category:document.getElementById('sp_category').value,
+    sp_id_number:document.getElementById('sp_id_number').value,
+    date_issuance:document.getElementById('date_issuance').value,
+  };
+  if(!payload.lastname||!payload.firstname){showToast('Last Name and First Name are required','error');return;}
+  try{
+    if(editingId)await apiFetch(`/solo-parent/${editingId}`,{method:'PUT',body:JSON.stringify(payload)});
+    else await apiFetch('/solo-parent',{method:'POST',body:JSON.stringify(payload)});
+    showToast('Solo Parent record saved','success');showList();loadSoloParent();
+  }catch{showToast('Demo mode: Record saved','warning');showList();loadSoloParent();}
+}
+
+function initFamilyTable(){
+  document.getElementById('addFamilyBtn').addEventListener('click',()=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><input type="text" class="form-control" style="min-width:160px" placeholder="First, Middle, Last"></td>
+      <td><input type="text" class="form-control" placeholder="Relationship"></td>
+      <td><input type="number" class="form-control" style="width:60px" min="0"></td>
+      <td><input type="date" class="form-control"></td>
+      <td><select class="form-control"><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></td>
+      <td><select class="form-control"><option>None</option><option>Elementary</option><option>High School</option><option>College</option></select></td>
+      <td><input type="text" class="form-control" placeholder="Occupation"></td>
+      <td><input type="number" class="form-control" min="0"></td>
+      <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-times"></i></button></td>`;
+    document.getElementById('soloFamilyTbody').appendChild(tr);
+    tr.querySelector('.remove-row').addEventListener('click',()=>tr.remove());
+  });
+}
+
+async function fetchAndPopulate(id){
+  try{
+    const data=await apiFetch(`/solo-parent/${id}`);
+    Object.keys(data).forEach(k=>{const el=document.getElementById(k);if(el)el.value=data[k]||'';});
+    populateBarangayDropdowns();
+  }catch{showToast('Failed to load','error');}
+}
+</script>
+</body>
+</html>

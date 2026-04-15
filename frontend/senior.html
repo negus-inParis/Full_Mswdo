@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Senior Citizen — SWCMS | Balilihan, Bohol</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebarMount"></div>
+  <div class="main-content">
+    <div id="topbarMount"></div>
+    <div class="page-content">
+
+      <div class="print-header">
+        <h1>Municipality of Balilihan, Bohol</h1>
+        <p>Senior Citizen Registration Records</p>
+        <p>Generated: <span id="printDate"></span></p><hr>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="viewList">
+        <div class="page-header no-print">
+          <div class="page-header-icon senior"><i class="fas fa-id-badge"></i></div>
+          <div><h2>Senior Citizen</h2><p>Registration &amp; Assistance Records</p></div>
+          <div class="page-header-actions">
+            <select id="filterBarangay" class="form-control barangay-select" style="width:180px" onchange="loadSenior()"></select>
+            <select id="filterStatus" class="form-control" style="width:140px" onchange="loadSenior()">
+              <option value="">All Status</option>
+              <option>Active</option><option>Deceased</option>
+            </select>
+            <input type="text" id="searchInput" class="form-control" placeholder="Search senior…" style="width:180px" oninput="loadSenior()">
+            <button class="btn btn-purple" onclick="showForm()"><i class="fas fa-plus"></i> Register Senior</button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px">
+          <div class="stat-card purple">
+            <div class="stat-icon purple"><i class="fas fa-id-badge"></i></div>
+            <div><div class="stat-value" id="statActive">—</div><div class="stat-label">Active Seniors</div></div>
+          </div>
+          <div class="stat-card slate">
+            <div class="stat-icon slate"><i class="fas fa-cross"></i></div>
+            <div><div class="stat-value" id="statDeceased">—</div><div class="stat-label">Deceased</div></div>
+          </div>
+          <div class="stat-card" style="border-left-color:#0d9488">
+            <div class="stat-icon teal"><i class="fas fa-birthday-cake"></i></div>
+            <div><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Registered</div></div>
+          </div>
+        </div>
+
+        <div class="card mod-senior">
+          <div class="card-header">
+            <span class="card-title">Senior Citizens Registry — Province of Bohol</span>
+            <button class="btn btn-outline btn-sm no-print" onclick="printReport('Senior Citizen Report')"><i class="fas fa-print"></i> Print</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Family ID</th><th>Name</th><th>Barangay</th><th>Age</th><th>Sex</th>
+                <th>Civil Status</th><th>Date Registered</th><th>Status</th><th class="no-print">Actions</th>
+              </tr></thead>
+              <tbody id="seniorTable">
+                <tr><td colspan="9" class="text-center text-muted" style="padding:24px">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer no-print">
+            <div id="seniorPagination" class="pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM VIEW -->
+      <div id="viewForm" class="hidden">
+        <div class="page-header no-print">
+          <div class="page-header-icon senior"><i class="fas fa-id-badge"></i></div>
+          <div><h2 id="formTitle">Register Senior Citizen</h2><p>Province of Bohol</p></div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline" onclick="showList()"><i class="fas fa-arrow-left"></i> Back</button>
+            <button class="btn btn-purple" onclick="saveSenior()"><i class="fas fa-save"></i> Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="seniorId">
+
+        <!-- Family Link -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(124,58,237,.1);color:var(--senior)"><i class="fas fa-link"></i></div>
+            <span class="form-section-title">Family Link (FACED)</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Family ID (from FACED)</label>
+                <input type="number" id="family_id" class="form-control" placeholder="Enter Family ID">
+              </div>
+              <div class="form-group">
+                <label>Date of Registration</label>
+                <input type="date" id="date_registered" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- IDENTIFYING INFORMATION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(124,58,237,.1);color:var(--senior)"><i class="fas fa-user"></i></div>
+            <span class="form-section-title">Identifying Information</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Last Name <span class="required">*</span></label>
+                <input type="text" id="lastname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>First Name <span class="required">*</span></label>
+                <input type="text" id="firstname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Middle Name</label>
+                <input type="text" id="middlename" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Extension</label>
+                <input type="text" id="extension" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Address <span class="required">*</span></label>
+                <input type="text" id="address" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Barangay <span class="required">*</span></label>
+                <select id="barangay" class="form-control barangay-select" required></select>
+              </div>
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="age" class="form-control" min="60" max="150">
+              </div>
+              <div class="form-group">
+                <label>Sex</label>
+                <select id="sex" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Male</option><option>Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Height (cm)</label>
+                <input type="number" id="height" class="form-control" step="0.1">
+              </div>
+              <div class="form-group">
+                <label>Weight (kg)</label>
+                <input type="number" id="weight" class="form-control" step="0.1">
+              </div>
+              <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" id="birthdate" class="form-control dob-input" data-age-target="age">
+              </div>
+              <div class="form-group">
+                <label>Citizenship</label>
+                <input type="text" id="citizenship" class="form-control" value="Filipino">
+              </div>
+              <div class="form-group">
+                <label>Place of Birth</label>
+                <input type="text" id="birthplace" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Civil Status</label>
+                <select id="civil_status" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Educational Attainment</label>
+                <select id="education" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option>None</option><option>Elementary</option><option>High School</option>
+                  <option>College</option><option>Vocational</option><option>Post Graduate</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Skills</label>
+                <input type="text" id="skills" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Occupation</label>
+                <input type="text" id="occupation" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Annual Income (₱)</label>
+                <input type="number" id="annual_income" class="form-control" min="0">
+              </div>
+              <div class="form-group">
+                <label>TIN Number</label>
+                <input type="text" id="tin" class="form-control">
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Name of Spouse</label>
+                <input type="text" id="spouse_name" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Spouse Occupation</label>
+                <input type="text" id="spouse_occupation" class="form-control">
+              </div>
+              <div class="form-group col-span-2">
+                <label>Spouse Address</label>
+                <input type="text" id="spouse_address" class="form-control">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAMILY COMPOSITION -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(124,58,237,.1);color:var(--senior)"><i class="fas fa-users"></i></div>
+            <span class="form-section-title">Family Composition (include all members)</span>
+            <button type="button" id="addFamilyBtn" class="btn btn-outline btn-sm" style="margin-left:auto">
+              <i class="fas fa-plus"></i> Add Member
+            </button>
+          </div>
+          <div class="form-section-body" style="padding:0">
+            <div class="table-wrapper">
+              <table>
+                <thead><tr>
+                  <th>Name</th><th>Age</th><th>Sex</th><th>Status</th><th>Relationship</th><th>Education</th><th></th>
+                </tr></thead>
+                <tbody id="seniorFamilyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- MEMBERSHIP IN ORGANIZATIONS -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(124,58,237,.1);color:var(--senior)"><i class="fas fa-users-cog"></i></div>
+            <span class="form-section-title">Membership in Organization/Club/Association</span>
+            <button type="button" id="addOrgBtn" class="btn btn-outline btn-sm" style="margin-left:auto">
+              <i class="fas fa-plus"></i> Add
+            </button>
+          </div>
+          <div class="form-section-body" style="padding:0">
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Name of Organization</th><th>Position</th><th>Period of Membership</th><th></th></tr></thead>
+                <tbody id="orgTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATUS / DECEASED -->
+        <div class="form-section">
+          <div class="form-section-header">
+            <div class="form-section-icon" style="background:rgba(124,58,237,.1);color:var(--senior)"><i class="fas fa-heartbeat"></i></div>
+            <span class="form-section-title">Status</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Current Status</label>
+                <select id="status" class="form-control" onchange="toggleDeceasedField()">
+                  <option value="Active">Active</option>
+                  <option value="Deceased">Deceased</option>
+                </select>
+              </div>
+              <div class="form-group" id="dateDeathGroup" style="display:none">
+                <label>Date of Death</label>
+                <input type="date" id="date_of_death" class="form-control">
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>MSWDO Officer</label>
+                <input type="text" id="mswdo_name" class="form-control" value="Salvee C. Dinal">
+              </div>
+              <div class="form-group">
+                <label>Senior Citizen's President / OSCA Head</label>
+                <input type="text" id="osca_name" class="form-control" value="Herminia G. Toledo">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /viewForm -->
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+let currentPage = 1;
+let editingId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.require()) return;
+  document.getElementById('sidebarMount').innerHTML = renderSidebar('senior.html');
+  document.getElementById('topbarMount').innerHTML = renderTopbar('Senior Citizen');
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-PH');
+  initSidebarActive(); initGlobalSearch(); populateBarangayDropdowns();
+  document.getElementById('date_registered').value = new Date().toISOString().split('T')[0];
+  initFamilyTable(); initOrgTable();
+  loadSenior();
+});
+
+function toggleDeceasedField() {
+  const val = document.getElementById('status').value;
+  document.getElementById('dateDeathGroup').style.display = val === 'Deceased' ? 'block' : 'none';
+}
+
+function showList() { document.getElementById('viewList').classList.remove('hidden'); document.getElementById('viewForm').classList.add('hidden'); }
+function showForm(id=null) {
+  editingId = id;
+  document.getElementById('viewList').classList.add('hidden');
+  document.getElementById('viewForm').classList.remove('hidden');
+  document.getElementById('formTitle').textContent = id ? 'Edit Senior Record' : 'Register Senior Citizen';
+  if (!id) resetForm(); else fetchAndPopulate(id);
+}
+
+function resetForm() {
+  ['seniorId','family_id','lastname','firstname','middlename','extension','address','age','height','weight',
+   'birthdate','citizenship','birthplace','skills','occupation','annual_income','tin',
+   'spouse_name','spouse_occupation','spouse_address','mswdo_name','osca_name','date_of_death'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value = el.defaultValue || '';
+  });
+  document.getElementById('seniorFamilyTbody').innerHTML='';
+  document.getElementById('orgTbody').innerHTML='';
+  document.getElementById('dateDeathGroup').style.display='none';
+  populateBarangayDropdowns();
+}
+
+async function loadSenior() {
+  const search = document.getElementById('searchInput')?.value||'';
+  const barangay = document.getElementById('filterBarangay')?.value||'';
+  const status = document.getElementById('filterStatus')?.value||'';
+  try {
+    const data = await apiFetch(`/senior?page=${currentPage}&limit=20&search=${encodeURIComponent(search)}&barangay=${encodeURIComponent(barangay)}&status=${encodeURIComponent(status)}`);
+    renderTable(data.records);
+    document.getElementById('statActive').textContent = data.active||0;
+    document.getElementById('statDeceased').textContent = data.deceased||0;
+    document.getElementById('statTotal').textContent = data.total||0;
+    renderPagination('seniorPagination',data.total,currentPage,20,'p=>{currentPage=p;loadSenior();}');
+  } catch {
+    renderTable([
+      {id:1,family_id:1,full_name:'Dela Cruz, Maria S.',barangay:'Cogon',age:72,sex:'Female',civil_status:'Widowed',date_registered:'2020-01-15',status:'Active'},
+      {id:2,family_id:2,full_name:'Reyes, Jose D.',barangay:'San Roque',age:68,sex:'Male',civil_status:'Married',date_registered:'2021-03-10',status:'Active'},
+      {id:3,family_id:3,full_name:'Santos, Carmen A.',barangay:'Santo Niño',age:85,sex:'Female',civil_status:'Widowed',date_registered:'2019-06-20',status:'Deceased'},
+    ]);
+    document.getElementById('statActive').textContent=2;
+    document.getElementById('statDeceased').textContent=1;
+    document.getElementById('statTotal').textContent=3;
+  }
+}
+
+function renderTable(rows) {
+  const tb = document.getElementById('seniorTable');
+  if (!rows.length) { tb.innerHTML='<tr><td colspan="9" class="text-center text-muted" style="padding:24px">No records found</td></tr>'; return; }
+  tb.innerHTML = rows.map(r=>`<tr>
+    <td><span class="family-id-badge"><i class="fas fa-folder"></i> FAM-${String(r.family_id||0).padStart(4,'0')}</span></td>
+    <td><strong>${fmt(r.full_name)}</strong></td>
+    <td>${fmt(r.barangay)}</td>
+    <td>${fmt(r.age)}</td>
+    <td>${fmt(r.sex)}</td>
+    <td>${fmt(r.civil_status)}</td>
+    <td>${fmtDate(r.date_registered)}</td>
+    <td>${statusBadge(r.status||'Active')}</td>
+    <td class="action-btns no-print">
+      <button class="btn btn-outline btn-sm" onclick="showForm(${r.id})"><i class="fas fa-edit"></i></button>
+      ${r.status!=='Deceased'?`<button class="btn btn-outline btn-sm" onclick="markDeceased(${r.id})" title="Mark Deceased"><i class="fas fa-cross"></i></button>`:''}
+    </td>
+  </tr>`).join('');
+}
+
+async function saveSenior() {
+  const payload = {
+    family_id: document.getElementById('family_id').value,
+    lastname: document.getElementById('lastname').value.trim(),
+    firstname: document.getElementById('firstname').value.trim(),
+    middlename: document.getElementById('middlename').value,
+    extension: document.getElementById('extension').value,
+    address: document.getElementById('address').value,
+    barangay: document.getElementById('barangay').value,
+    age: document.getElementById('age').value,
+    sex: document.getElementById('sex').value,
+    height: document.getElementById('height').value,
+    weight: document.getElementById('weight').value,
+    birthdate: document.getElementById('birthdate').value,
+    citizenship: document.getElementById('citizenship').value,
+    birthplace: document.getElementById('birthplace').value,
+    civil_status: document.getElementById('civil_status').value,
+    education: document.getElementById('education').value,
+    skills: document.getElementById('skills').value,
+    occupation: document.getElementById('occupation').value,
+    annual_income: document.getElementById('annual_income').value,
+    tin: document.getElementById('tin').value,
+    spouse_name: document.getElementById('spouse_name').value,
+    spouse_occupation: document.getElementById('spouse_occupation').value,
+    spouse_address: document.getElementById('spouse_address').value,
+    status: document.getElementById('status').value,
+    date_of_death: document.getElementById('date_of_death').value,
+    date_registered: document.getElementById('date_registered').value,
+    mswdo_name: document.getElementById('mswdo_name').value,
+    osca_name: document.getElementById('osca_name').value,
+  };
+  if (!payload.lastname||!payload.firstname) { showToast('Last Name and First Name are required','error'); return; }
+  try {
+    if (editingId) await apiFetch(`/senior/${editingId}`,{method:'PUT',body:JSON.stringify(payload)});
+    else await apiFetch('/senior',{method:'POST',body:JSON.stringify(payload)});
+    showToast('Senior record saved','success'); showList(); loadSenior();
+  } catch { showToast('Demo mode: Record saved','warning'); showList(); loadSenior(); }
+}
+
+async function markDeceased(id) {
+  const date = prompt('Enter date of death (YYYY-MM-DD):');
+  if (!date) return;
+  try {
+    await apiFetch(`/senior/${id}/deceased`,{method:'PATCH',body:JSON.stringify({date_of_death:date})});
+    showToast('Marked as deceased','success'); loadSenior();
+  } catch { showToast('Demo mode: Updated','warning'); loadSenior(); }
+}
+
+function initFamilyTable() {
+  document.getElementById('addFamilyBtn').addEventListener('click',()=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><input type="text" class="form-control" style="min-width:160px" placeholder="Full Name"></td>
+      <td><input type="number" class="form-control" style="width:60px" min="0"></td>
+      <td><select class="form-control"><option>Male</option><option>Female</option></select></td>
+      <td><select class="form-control"><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></td>
+      <td><input type="text" class="form-control" placeholder="Relationship"></td>
+      <td><select class="form-control"><option>None</option><option>Elementary</option><option>High School</option><option>College</option></select></td>
+      <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-times"></i></button></td>`;
+    document.getElementById('seniorFamilyTbody').appendChild(tr);
+    tr.querySelector('.remove-row').addEventListener('click',()=>tr.remove());
+  });
+}
+
+function initOrgTable() {
+  document.getElementById('addOrgBtn').addEventListener('click',()=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><input type="text" class="form-control" style="min-width:200px" placeholder="Organization name"></td>
+      <td><input type="text" class="form-control" placeholder="Position"></td>
+      <td><input type="text" class="form-control" placeholder="e.g. 2020-present"></td>
+      <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="fas fa-times"></i></button></td>`;
+    document.getElementById('orgTbody').appendChild(tr);
+    tr.querySelector('.remove-row').addEventListener('click',()=>tr.remove());
+  });
+}
+
+async function fetchAndPopulate(id) {
+  try {
+    const data=await apiFetch(`/senior/${id}`);
+    Object.keys(data).forEach(k=>{const el=document.getElementById(k);if(el)el.value=data[k]||'';});
+    populateBarangayDropdowns(); toggleDeceasedField();
+  } catch { showToast('Failed to load','error'); }
+}
+</script>
+</body>
+</html>
