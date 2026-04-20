@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Aics;
+use Illuminate\Http\Request;
+
+class AicsController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Aics::active();
+        if ($request->filled('search')) {
+            $s = '%' . $request->search . '%';
+            $query->where(function ($q) use ($s) {
+                $q->where('client_last_name', 'like', $s)->orWhere('client_first_name', 'like', $s);
+            });
+        }
+        if ($request->filled('status')) { $query->where('status', $request->status); }
+        if ($request->filled('barangay')) { $query->where('barangay', $request->barangay); }
+
+        $records = $query->orderBy('date', 'desc')->paginate(15);
+        return view('aics.index', compact('records'));
+    }
+
+    public function logbook(Request $request)
+    {
+        $query = Aics::active()->whereIn('status', ['Approved', 'Released'])->orderBy('date_granted', 'desc');
+        
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $query->whereBetween('date_granted', [$request->start_date, $request->end_date]);
+        }
+
+        if ($request->filled('barangay')) {
+            $query->where('barangay', $request->barangay);
+        }
+
+        $records = $query->paginate(20);
+        $totalGranted = Aics::active()->whereIn('status', ['Approved', 'Released'])->sum('amount');
+        
+        return view('aics.logbook', compact('records', 'totalGranted'));
+    }
+
+    public function create() { return view('aics.create'); }
+
+    public function store(Request $request)
+    {
+        $data = $request->except(['_token', 'family']);
+        
+        // 3-Month Rule Logic for Cash Assistance
+        if (isset($data['assistance_type']) && $data['assistance_type'] === 'Financial' && isset($data['mode_of_financial_assistance']) && $data['mode_of_financial_assistance'] === 'Cash') {
+            $latestGranted = Aics::where('client_last_name', $data['client_last_name'] ?? '')
+                ->where('client_first_name', $data['client_first_name'] ?? '')
+                ->where('birthdate', $data['birthdate'] ?? '')
+                ->where('assistance_type', 'Financial')
+                ->where('mode_of_financial_assistance', 'Cash')
+                ->whereIn('status', ['Approved', 'Released'])
+                ->orderByDesc('date_granted')
+                ->first();
+
+            if ($latestGranted && $latestGranted->date_granted) {
+                $eligibleDate = \Carbon\Carbon::parse($latestGranted->date_granted)->addMonths(3);
+                if (now()->lessThan($eligibleDate)) {
+                    return back()->withInput()->with('error', "This citizen received cash assistance within the last 3 months (Granted on {$latestGranted->date_granted->format('M d, Y')}). They are only eligible again after {$eligibleDate->format('M d, Y')}.");
+                }
+            }
+        }
+        
+        if (!empty($data['birthdate'])) { 
+            $data['age'] = now()->diffInYears($data['birthdate']); 
+        }
+
+        // Default some fields that might be missing
+        $data['status'] = 'Pending';
+        $data['intake_reference_no'] = 'AICS-'.now()->format('YmdHis').'-'.rand(1000, 9999);
+
+        // Map PSGC location names
+        if (!empty($data['region_name'])) $data['region'] = $data['region_name'];
+        if (!empty($data['province_name'])) $data['province'] = $data['province_name'];
+        if (!empty($data['municipality_name'])) $data['municipality'] = $data['municipality_name'];
+        if (!empty($data['barangay_name'])) $data['barangay'] = $data['barangay_name'];
+
+        // Map Civil Status
+        if (!empty($data['civil_status']) && $data['civil_status'] === 'Other' && !empty($data['civil_status_specify'])) {
+            $data['civil_status'] = $data['civil_status_specify'];
+        }
+
+        // Map UI 'amount_requested' to DB 'amount'
+        if (isset($data['amount_requested'])) {
+            $data['amount'] = $data['amount_requested'];
+        }
+
+        $aics = Aics::create($data);
+
+        // Save Family Composition
+        if ($request->has('family')) {
+            foreach ($request->family as $f) {
+                if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    $aics->familyCompositions()->create($f);
+                }
+            }
+        }
+
+        return redirect()->route('aics.index')->with('success', 'AICS Intake successfully submitted.');
+    }
+
+    public function createExisting($id)
+    {
+        $record = Aics::active()->with('familyCompositions')->findOrFail($id);
+
+        // 3-month eligibility check
+        $isEligible = true;
+        $eligibleDate = null;
+        $daysRemaining = 0;
+        $latestGranted = null;
+
+        $latestGranted = Aics::active()
+            ->where('client_last_name', $record->client_last_name)
+            ->where('client_first_name', $record->client_first_name)
+            ->where('birthdate', $record->birthdate)
+            ->where('assistance_type', 'Financial')
+            ->where('mode_of_financial_assistance', 'Cash')
+            ->whereIn('status', ['Approved', 'Released'])
+            ->orderByDesc('date_granted')
+            ->first();
+
+        if ($latestGranted && $latestGranted->date_granted) {
+            $lastDate = \Carbon\Carbon::parse($latestGranted->date_granted);
+            $eligibleDate = $lastDate->copy()->addMonths(3);
+
+            if (now()->lessThan($eligibleDate)) {
+                $isEligible = false;
+                $daysRemaining = (int) now()->diffInDays($eligibleDate);
+            }
+        }
+
+        return view('aics.create-existing', compact(
+            'record', 'isEligible', 'eligibleDate', 'daysRemaining', 'latestGranted'
+        ));
+    }
+
+    public function storeExisting(Request $request, $id)
+    {
+        $existing = Aics::active()->with('familyCompositions')->findOrFail($id);
+
+        // 3-Month Rule Logic for Cash Assistance
+        if ($request->assistance_type === 'Financial' && $request->mode_of_financial_assistance === 'Cash') {
+            $latestGranted = Aics::active()
+                ->where('client_last_name', $existing->client_last_name)
+                ->where('client_first_name', $existing->client_first_name)
+                ->where('birthdate', $existing->birthdate)
+                ->where('assistance_type', 'Financial')
+                ->where('mode_of_financial_assistance', 'Cash')
+                ->whereIn('status', ['Approved', 'Released'])
+                ->orderByDesc('date_granted')
+                ->first();
+
+            if ($latestGranted && $latestGranted->date_granted) {
+                $eligibleDate = \Carbon\Carbon::parse($latestGranted->date_granted)->addMonths(3);
+                if (now()->lessThan($eligibleDate)) {
+                    return back()->withInput()->with('error', "This citizen received cash assistance within the last 3 months (Granted on {$latestGranted->date_granted->format('M d, Y')}). They are only eligible again after {$eligibleDate->format('M d, Y')}.");
+                }
+            }
+        }
+
+        // Clone the record
+        $newRecord = $existing->replicate();
+
+        $newRecord->date = now();
+        $newRecord->status = 'Pending';
+        $newRecord->intake_reference_no = 'AICS-'.now()->format('YmdHis').'-'.rand(1000, 9999);
+        $newRecord->date_granted = null;
+
+        // If user unlocked and edited demographics, apply those changes
+        if ($request->has('unlock_edit') && $request->unlock_edit == '1') {
+            $newRecord->client_last_name = $request->client_last_name;
+            $newRecord->client_first_name = $request->client_first_name;
+            $newRecord->client_middle_name = $request->client_middle_name;
+            $newRecord->client_suffix = $request->client_suffix;
+            $newRecord->sex = $request->sex;
+            $newRecord->birthdate = $request->birthdate;
+            $newRecord->civil_status = $request->civil_status;
+            $newRecord->contact = $request->contact;
+            $newRecord->occupation = $request->occupation;
+            $newRecord->estimated_monthly_income = $request->estimated_monthly_income;
+            $newRecord->religion = $request->religion;
+            $newRecord->nationality = $request->nationality;
+            $newRecord->educational_attainment = $request->educational_attainment;
+            $newRecord->philhealth_no = $request->philhealth_no;
+            $newRecord->mode_of_admission = $request->mode_of_admission;
+            $newRecord->referring_party = $request->referring_party;
+
+            // Address
+            if ($request->filled('region_name')) $newRecord->region = $request->region_name;
+            if ($request->filled('province_name')) $newRecord->province = $request->province_name;
+            if ($request->filled('municipality_name')) $newRecord->municipality = $request->municipality_name;
+            if ($request->filled('barangay_name')) $newRecord->barangay = $request->barangay_name;
+            $newRecord->address = $request->address;
+        }
+
+        // Apply new assessment data (always editable)
+        $newRecord->problem_presented = $request->problem_presented;
+        $newRecord->social_worker_assessment = $request->social_worker_assessment;
+        $newRecord->client_category = $request->client_category;
+        $newRecord->client_sub_category = $request->client_sub_category;
+
+        $newRecord->assistance_type = $request->assistance_type;
+        $newRecord->assistance_type_specify = $request->assistance_type_specify;
+        $newRecord->amount = $request->amount_requested;
+        $newRecord->mode_of_financial_assistance = $request->mode_of_financial_assistance;
+        $newRecord->source_of_assistance = $request->source_of_assistance;
+        $newRecord->source_of_assistance_specify = $request->source_of_assistance_specify;
+        $newRecord->interviewed_by = $request->interviewed_by;
+        $newRecord->reviewed_approved_by = $request->reviewed_approved_by;
+
+        if (!empty($newRecord->birthdate)) {
+            $newRecord->age = now()->diffInYears($newRecord->birthdate);
+        }
+
+        $newRecord->save();
+
+        // Clone family composition (or use edited versions if unlocked)
+        if ($request->has('unlock_edit') && $request->unlock_edit == '1' && $request->has('family')) {
+            foreach ($request->family as $f) {
+                if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    $newRecord->familyCompositions()->create($f);
+                }
+            }
+        } else {
+            foreach ($existing->familyCompositions as $fc) {
+                $newFc = $fc->replicate();
+                $newFc->aics_id = $newRecord->aics_id;
+                $newFc->save();
+            }
+        }
+
+        return redirect()->route('aics.show', $newRecord->aics_id)->with('success', 'New AICS Application created successfully.');
+    }
+
+    public function show($id)
+    {
+        $record = Aics::active()->with('familyCompositions')->findOrFail($id);
+        
+        // Fetch history of applications for this client
+        $history = Aics::active()
+            ->where('client_last_name', $record->client_last_name)
+            ->where('client_first_name', $record->client_first_name)
+            ->where('birthdate', $record->birthdate)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('aics.show', compact('record', 'history'));
+    }
+
+    public function process($id)
+    {
+        $record = Aics::active()->findOrFail($id);
+        return view('aics.process', compact('record'));
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $record = Aics::active()->findOrFail($id);
+        
+        $validated = $request->validate([
+            'status' => 'required|in:Pending,Under Review,Approved,Released,Rejected,Cancelled',
+            'amount' => 'nullable|numeric|min:0.01',
+        ]);
+
+        if (in_array($validated['status'], ['Approved', 'Released'])) {
+            $record->date_granted = now()->toDateString();
+            $record->amount = $validated['amount'] ?? $record->amount;
+        }
+
+        $record->status = $validated['status'];
+        $record->save();
+
+        return redirect()->route('aics.show', $record->aics_id)->with('success', "AICS Application status updated to {$validated['status']}.");
+    }
+
+    public function edit($id)
+    {
+        $record = Aics::active()->findOrFail($id);
+        return view('aics.edit', compact('record'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $record = Aics::active()->findOrFail($id);
+        
+        $data = $request->except(['_token', '_method', 'family']);
+        
+        if (!empty($data['birthdate'])) { 
+            $data['age'] = now()->diffInYears($data['birthdate']); 
+        }
+
+        // Map PSGC location names
+        if (!empty($data['region_name'])) $data['region'] = $data['region_name'];
+        if (!empty($data['province_name'])) $data['province'] = $data['province_name'];
+        if (!empty($data['municipality_name'])) $data['municipality'] = $data['municipality_name'];
+        if (!empty($data['barangay_name'])) $data['barangay'] = $data['barangay_name'];
+
+        // Map Civil Status
+        if (!empty($data['civil_status']) && $data['civil_status'] === 'Other' && !empty($data['civil_status_specify'])) {
+            $data['civil_status'] = $data['civil_status_specify'];
+        }
+
+        if (isset($data['amount_requested'])) {
+            $data['amount'] = $data['amount_requested'];
+        }
+
+        $record->update($data);
+
+        // Update Family Composition
+        if ($request->has('family')) {
+            $record->familyCompositions()->delete();
+            foreach ($request->family as $f) {
+                if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    $record->familyCompositions()->create($f);
+                }
+            }
+        }
+
+        return redirect()->route('aics.index')->with('success', 'AICS Intake successfully updated.');
+    }
+
+    public function destroy($id)
+    {
+        Aics::active()->findOrFail($id)->update(['is_deleted' => true]);
+        return redirect()->route('aics.index')->with('success', 'AICS record deleted.');
+    }
+
+    public function fixAmount(Request $request, $id)
+    {
+        // Admin-only: correct released amount from logbook
+        if (strtolower(auth()->user()->role) !== 'admin') {
+            return back()->with('error', 'Only admins can correct released amounts.');
+        }
+
+        $record = Aics::active()->findOrFail($id);
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01',
+        ]);
+
+        $record->amount = $validated['amount'];
+        $record->save();
+
+        return redirect()->route('aics.logbook')->with('success', "Released amount for {$record->client_full_name} corrected to ₱" . number_format($validated['amount'], 2) . ".");
+    }
+}
