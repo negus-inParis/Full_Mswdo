@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/aics/{id}/store-existing', [AicsController::class, 'storeExisting'])->name('aics.storeExisting');
     Route::get('/aics/{id}', [AicsController::class, 'show'])->name('aics.show');
     Route::get('/aics/{id}/process', [AicsController::class, 'process'])->name('aics.process');
+    Route::get('/aics/{id}/view-form', [AicsController::class, 'viewForm'])->name('aics.viewForm');
     Route::get('/aics/{id}/edit', [AicsController::class, 'edit'])->name('aics.edit');
     Route::put('/aics/{id}/status', [AicsController::class, 'updateStatus'])->name('aics.updateStatus');
     Route::put('/aics/{id}', [AicsController::class, 'update'])->name('aics.update');
@@ -47,15 +48,17 @@ Route::middleware('auth')->group(function () {
 
     // Senior
     Route::get('/senior/search', [SeniorController::class, 'searchApi'])->name('senior.searchApi');
+    Route::get('/senior/trash', [SeniorController::class, 'trash'])->name('senior.trash');
+    Route::get('/senior/trash/{id}', [SeniorController::class, 'trashShow'])->name('senior.trashShow');
     Route::get('/senior', [SeniorController::class, 'index'])->name('senior.index');
     Route::get('/senior/create', [SeniorController::class, 'create'])->name('senior.create');
     Route::post('/senior', [SeniorController::class, 'store'])->name('senior.store');
     Route::get('/senior/{id}', [SeniorController::class, 'show'])->name('senior.show');
     Route::get('/senior/{id}/edit', [SeniorController::class, 'edit'])->name('senior.edit');
     Route::put('/senior/{id}', [SeniorController::class, 'update'])->name('senior.update');
+    Route::put('/senior/{id}/restore', [SeniorController::class, 'restore'])->name('senior.restore');
     Route::delete('/senior/{id}', [SeniorController::class, 'destroy'])->name('senior.destroy');
     Route::post('/senior/{id}/renew', [SeniorController::class, 'renew'])->name('senior.renew');
-    Route::post('/senior/override-global-date', [SeniorController::class, 'overrideGlobalDate'])->name('senior.overrideGlobalDate');
 
     // Solo Parent
     Route::get('/solo-parent', [SoloParentController::class, 'index'])->name('solo-parent.index');
@@ -88,5 +91,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
+    Route::put('/users/{id}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
+    Route::get('/users/{id}/activity-logs', [UserController::class, 'activityLogs'])->name('users.activityLogs');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
 });

@@ -11,7 +11,8 @@ class FacedController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Faced::active()->withCount('members');
+        $query = Faced::active()
+            ->withCount(['members', 'aics', 'seniors', 'soloParents', 'eccd', 'pwd']);
 
         if ($request->filled('search')) {
             $s = '%' . $request->search . '%';
@@ -26,7 +27,20 @@ class FacedController extends Controller
         }
 
         $families = $query->orderBy('last_name')->paginate(15);
-        return view('faced.index', compact('families'));
+
+        // Build a fast program-count lookup for each family on this page
+        $programCounts = [];
+        foreach ($families as $f) {
+            $programCounts[$f->family_id] = [
+                'aics'   => $f->aics_count,
+                'senior' => $f->seniors_count,
+                'solo'   => $f->solo_parents_count,
+                'eccd'   => $f->eccd_count,
+                'pwd'    => $f->pwd_count,
+            ];
+        }
+
+        return view('faced.index', compact('families', 'programCounts'));
     }
 
     public function create()
@@ -65,7 +79,31 @@ class FacedController extends Controller
         }
 
         $family = Faced::create($data);
-        return redirect()->route('faced.show', $family->family_id)->with('success', 'Family record created successfully.');
+
+        // Save family members from repeater
+        if ($request->has('members')) {
+            foreach ($request->input('members', []) as $m) {
+                if (empty($m['first_name']) && empty($m['last_name'])) continue;
+                $memberData = [
+                    'family_id'      => $family->family_id,
+                    'last_name'      => $m['last_name'] ?? '',
+                    'first_name'     => $m['first_name'] ?? '',
+                    'middle_name'    => $m['middle_name'] ?? null,
+                    'suffix'         => $m['suffix'] ?? null,
+                    'relationship'   => $m['relationship'] ?? null,
+                    'birthdate'      => $m['birthdate'] ?? null,
+                    'age'            => !empty($m['birthdate']) ? now()->diffInYears($m['birthdate']) : null,
+                    'sex'            => $m['sex'] ?? null,
+                    'civil_status'   => $m['civil_status'] ?? null,
+                    'education'      => $m['education'] ?? null,
+                    'occupation'     => $m['occupation'] ?? null,
+                    'monthly_income' => $m['monthly_income'] ?? null,
+                ];
+                FacedMember::create($memberData);
+            }
+        }
+
+        return redirect()->route('faced.show', $family->family_id)->with('success', 'Family card created successfully.');
     }
 
     public function show($id)

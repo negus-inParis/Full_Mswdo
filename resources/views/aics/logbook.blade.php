@@ -38,14 +38,33 @@
 <div class="card">
     <div class="card-header">
         <span class="card-title">Approved & Released Records</span>
-        <form method="GET" class="flex gap-2 items-center" style="margin-left:auto">
-            <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}" style="width:140px">
+        <form method="GET" id="filterForm" class="flex gap-2 items-center" style="margin-left:auto; flex-wrap:wrap; justify-content: flex-end;">
+            <input type="text" name="search" class="form-control" placeholder="Search name..." value="{{ request('search') }}" style="width:140px" oninput="debounceSubmit()">
+
+            <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}" style="width:130px" onchange="this.form.submit()">
             <span style="font-size:12px; color:#64748b; font-weight:bold;">TO</span>
-            <input type="date" name="end_date" class="form-control" value="{{ request('end_date') }}" style="width:140px">
-            <input type="text" name="barangay" class="form-control" placeholder="Barangay..." value="{{ request('barangay') }}" style="width:140px">
-            <button class="btn btn-outline btn-sm"><i class="fas fa-filter"></i> Filter</button>
-            @if(request()->has('start_date'))
-                <a href="{{ route('aics.logbook') }}" class="btn btn-outline btn-sm" style="color:#ef4444; border-color:#fee2e2; background:#fef2f2;">Clear</a>
+            <input type="date" name="end_date" class="form-control" value="{{ request('end_date') }}" style="width:130px" onchange="this.form.submit()">
+            
+            <select name="barangay" class="form-control" style="width:120px" onchange="this.form.submit()">
+                <option value="">All Barangay</option>
+                @include('partials.barangay_options', ['selected' => request('barangay')])
+            </select>
+
+            <select name="assistance_type" class="form-control" style="width:120px" onchange="this.form.submit()">
+                <option value="">All Types</option>
+                @foreach(['Medical', 'Burial', 'Educational', 'Transportation', 'Food', 'Financial'] as $t)
+                    <option {{ request('assistance_type') == $t ? 'selected' : '' }}>{{ $t }}</option>
+                @endforeach
+            </select>
+
+            <select name="amount_sort" class="form-control" style="width:120px" onchange="this.form.submit()">
+                <option value="">Sort Amount</option>
+                <option value="desc" {{ request('amount_sort') == 'desc' ? 'selected' : '' }}>Highest First</option>
+                <option value="asc" {{ request('amount_sort') == 'asc' ? 'selected' : '' }}>Lowest First</option>
+            </select>
+
+            @if(request()->hasAny(['search', 'start_date', 'end_date', 'barangay', 'assistance_type', 'amount_sort']))
+                <a href="{{ route('aics.logbook') }}" class="btn btn-outline btn-sm" style="color:#ef4444; border-color:#fee2e2; background:#fef2f2; height:38px; line-height:24px;">Clear</a>
             @endif
         </form>
     </div>
@@ -120,6 +139,14 @@
 
 @push('scripts')
 <script>
+let timeout = null;
+function debounceSubmit() {
+    clearTimeout(timeout);
+    timeout = setTimeout(function () {
+        document.getElementById('filterForm').submit();
+    }, 500);
+}
+
 function openAmountEdit(id, currentAmount) {
     document.getElementById('editAmountInput').value = currentAmount;
     document.getElementById('amountEditForm').action = '/aics/' + id + '/fix-amount';

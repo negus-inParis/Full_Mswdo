@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SWCMS') — SWCMS | Balilihan, Bohol</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/swcms.css') }}">
     @stack('styles')
 </head>
@@ -71,15 +71,35 @@
 
         <div class="page-content">
             @if(session('success'))
-                <div class="alert alert-success"><i class="fas fa-check-circle"></i> {{ session('success') }}</div>
+                <div class="toast-notification toast-success" id="toastSuccess">
+                    <div class="toast-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="toast-body">
+                        <strong>Success!</strong>
+                        <span>{{ session('success') }}</span>
+                    </div>
+                    <button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+                </div>
+                <script>setTimeout(function(){ var t = document.getElementById('toastSuccess'); if(t) t.style.opacity='0'; setTimeout(function(){ if(t) t.remove(); }, 400); }, 4000);</script>
             @endif
             @if(session('error'))
-                <div class="alert alert-danger"><i class="fas fa-times-circle"></i> {{ session('error') }}</div>
+                <div class="toast-notification toast-error" id="toastError">
+                    <div class="toast-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="toast-body">
+                        <strong>Error!</strong>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                    <button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+                </div>
+                <script>setTimeout(function(){ var t = document.getElementById('toastError'); if(t) t.style.opacity='0'; setTimeout(function(){ if(t) t.remove(); }, 400); }, 4000);</script>
             @endif
             @if($errors->any())
-                <div class="alert alert-danger">
-                    <i class="fas fa-exclamation-circle"></i>
-                    <div>@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
+                <div class="toast-notification toast-error">
+                    <div class="toast-icon"><i class="fas fa-exclamation-circle"></i></div>
+                    <div class="toast-body">
+                        <strong>Validation Error</strong>
+                        <span>@foreach($errors->all() as $e){{ $e }} @endforeach</span>
+                    </div>
+                    <button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
                 </div>
             @endif
 

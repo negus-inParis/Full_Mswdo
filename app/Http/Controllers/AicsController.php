@@ -9,7 +9,14 @@ class AicsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Aics::active();
+        // Get the latest aics_id per unique person (by name + birthdate)
+        $latestIds = Aics::active()
+            ->selectRaw('MAX(aics_id) as latest_id')
+            ->groupBy('client_last_name', 'client_first_name', 'birthdate')
+            ->pluck('latest_id');
+
+        $query = Aics::active()->whereIn('aics_id', $latestIds);
+
         if ($request->filled('search')) {
             $s = '%' . $request->search . '%';
             $query->where(function ($q) use ($s) {
@@ -18,21 +25,52 @@ class AicsController extends Controller
         }
         if ($request->filled('status')) { $query->where('status', $request->status); }
         if ($request->filled('barangay')) { $query->where('barangay', $request->barangay); }
+        if ($request->filled('assistance_type')) { $query->where('assistance_type', $request->assistance_type); }
 
-        $records = $query->orderBy('date', 'desc')->paginate(15);
-        return view('aics.index', compact('records'));
+        if ($request->filled('amount_sort')) {
+            $query->orderBy('amount', $request->amount_sort);
+        } else {
+            $query->orderBy('date', 'desc');
+        }
+
+        $records = $query->paginate(15);
+
+        // ── SINGLE GROUP BY replaces N+1 loop ──────────────────────────────────
+        // Old code: 1 COUNT query per row on this page (e.g. 15 queries for 15 rows).
+        // New code: 1 query total, regardless of page size or dataset size.
+        $appCounts = Aics::active()
+            ->selectRaw('client_last_name, client_first_name, birthdate, COUNT(*) as total')
+            ->groupBy('client_last_name', 'client_first_name', 'birthdate')
+            ->get()
+            ->mapWithKeys(fn($row) => [
+                $row->client_last_name . '|' . $row->client_first_name . '|' . $row->birthdate => $row->total
+            ]);
+
+        return view('aics.index', compact('records', 'appCounts'));
     }
 
     public function logbook(Request $request)
     {
-        $query = Aics::active()->whereIn('status', ['Approved', 'Released'])->orderBy('date_granted', 'desc');
+        $query = Aics::active()->whereIn('status', ['Approved', 'Released']);
         
+        if ($request->filled('search')) {
+            $s = '%' . $request->search . '%';
+            $query->where(function ($q) use ($s) {
+                $q->where('client_last_name', 'like', $s)->orWhere('client_first_name', 'like', $s);
+            });
+        }
+
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereBetween('date_granted', [$request->start_date, $request->end_date]);
         }
 
-        if ($request->filled('barangay')) {
-            $query->where('barangay', $request->barangay);
+        if ($request->filled('barangay')) { $query->where('barangay', $request->barangay); }
+        if ($request->filled('assistance_type')) { $query->where('assistance_type', $request->assistance_type); }
+
+        if ($request->filled('amount_sort')) {
+            $query->orderBy('amount', $request->amount_sort);
+        } else {
+            $query->orderBy('date_granted', 'desc');
         }
 
         $records = $query->paginate(20);
@@ -118,9 +156,8 @@ class AicsController extends Controller
             ->where('client_last_name', $record->client_last_name)
             ->where('client_first_name', $record->client_first_name)
             ->where('birthdate', $record->birthdate)
-            ->where('assistance_type', 'Financial')
-            ->where('mode_of_financial_assistance', 'Cash')
             ->whereIn('status', ['Approved', 'Released'])
+            ->whereNotNull('date_granted')
             ->orderByDesc('date_granted')
             ->first();
 
@@ -157,7 +194,7 @@ class AicsController extends Controller
 
             if ($latestGranted && $latestGranted->date_granted) {
                 $eligibleDate = \Carbon\Carbon::parse($latestGranted->date_granted)->addMonths(3);
-                if (now()->lessThan($eligibleDate)) {
+                if (now()->lessThan($eligibleDate) && !$request->filled('override_justification')) {
                     return back()->withInput()->with('error', "This citizen received cash assistance within the last 3 months (Granted on {$latestGranted->date_granted->format('M d, Y')}). They are only eligible again after {$eligibleDate->format('M d, Y')}.");
                 }
             }
@@ -196,11 +233,42 @@ class AicsController extends Controller
             if ($request->filled('municipality_name')) $newRecord->municipality = $request->municipality_name;
             if ($request->filled('barangay_name')) $newRecord->barangay = $request->barangay_name;
             $newRecord->address = $request->address;
+            
+            // Retroactively update all old AICS applications for this citizen
+            Aics::where('client_last_name', $existing->client_last_name)
+                ->where('client_first_name', $existing->client_first_name)
+                ->where('birthdate', $existing->birthdate)
+                ->update([
+                    'client_last_name' => $request->client_last_name,
+                    'client_first_name' => $request->client_first_name,
+                    'client_middle_name' => $request->client_middle_name,
+                    'client_suffix' => $request->client_suffix,
+                    'sex' => $request->sex,
+                    'birthdate' => $request->birthdate,
+                    'civil_status' => $request->civil_status,
+                    'contact' => $request->contact,
+                    'occupation' => $request->occupation,
+                    'estimated_monthly_income' => $request->estimated_monthly_income,
+                    'religion' => $request->religion,
+                    'nationality' => $request->nationality,
+                    'educational_attainment' => $request->educational_attainment,
+                    'philhealth_no' => $request->philhealth_no,
+                    'mode_of_admission' => $request->mode_of_admission,
+                    'referring_party' => $request->referring_party,
+                    'region' => $request->filled('region_name') ? $request->region_name : $newRecord->region,
+                    'province' => $request->filled('province_name') ? $request->province_name : $newRecord->province,
+                    'municipality' => $request->filled('municipality_name') ? $request->municipality_name : $newRecord->municipality,
+                    'barangay' => $request->filled('barangay_name') ? $request->barangay_name : $newRecord->barangay,
+                    'address' => $request->address,
+                ]);
         }
 
         // Apply new assessment data (always editable)
         $newRecord->problem_presented = $request->problem_presented;
         $newRecord->social_worker_assessment = $request->social_worker_assessment;
+        if ($request->filled('override_justification')) {
+            $newRecord->social_worker_assessment .= "\n\n[ADMIN OVERRIDE JUSTIFICATION - 3-Month Rule]:\n" . $request->override_justification;
+        }
         $newRecord->client_category = $request->client_category;
         $newRecord->client_sub_category = $request->client_sub_category;
 
@@ -256,6 +324,12 @@ class AicsController extends Controller
     {
         $record = Aics::active()->findOrFail($id);
         return view('aics.process', compact('record'));
+    }
+
+    public function viewForm($id)
+    {
+        $record = Aics::active()->with('familyCompositions')->findOrFail($id);
+        return view('aics.view-form', compact('record'));
     }
 
     public function updateStatus(Request $request, $id)
@@ -321,7 +395,7 @@ class AicsController extends Controller
             }
         }
 
-        return redirect()->route('aics.index')->with('success', 'AICS Intake successfully updated.');
+        return redirect()->route('aics.show', $record->aics_id)->with('success', 'AICS Intake successfully updated.');
     }
 
     public function destroy($id)

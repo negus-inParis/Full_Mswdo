@@ -15,7 +15,21 @@ class EccdController extends Controller
             $query->where(fn($q) => $q->where('child_last_name', 'like', $s)->orWhere('child_first_name', 'like', $s));
         }
         if ($request->filled('barangay')) { $query->where('child_barangay', $request->barangay); }
-        $records = $query->orderBy('child_last_name')->paginate(15);
+        
+        $sort = $request->sort;
+        if ($sort === 'age_asc') {
+            $query->orderBy('child_age', 'asc');
+        } elseif ($sort === 'age_desc') {
+            $query->orderBy('child_age', 'desc');
+        } elseif ($sort === 'reg_yes') {
+            $query->orderBy('is_registered', 'desc');
+        } elseif ($sort === 'reg_no') {
+            $query->orderBy('is_registered', 'asc');
+        } else {
+            $query->orderBy('child_last_name', 'asc')->orderBy('child_first_name', 'asc');
+        }
+        
+        $records = $query->paginate(15);
         return view('eccd.index', compact('records'));
     }
 
@@ -23,17 +37,29 @@ class EccdController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'child_last_name' => 'required|string', 'child_first_name' => 'required|string',
-            'child_middle_name' => 'nullable|string', 'child_birthdate' => 'nullable|date',
-            'child_sex' => 'nullable|string', 'child_barangay' => 'nullable|string',
-            'child_address' => 'nullable|string', 'mother_name' => 'nullable|string',
-            'father_name' => 'nullable|string', 'guardian_name' => 'nullable|string',
-            'guardian_contact' => 'nullable|string', 'center_name' => 'nullable|string',
-            'nutritional_status' => 'nullable|string', 'health_condition' => 'nullable|string',
-            'family_id' => 'nullable|integer', 'remarks' => 'nullable|string',
-        ]);
-        if (!empty($data['child_birthdate'])) { $data['child_age'] = now()->diffInYears($data['child_birthdate']); }
+        $data = $request->except(['_token']);
+        
+        // Handle array fields
+        $arrayFields = [
+            'mother_contact_home', 'mother_contact_work',
+            'father_contact_home', 'father_contact_work',
+            'child_has_items', 'physical_deformity', 'problems_with'
+        ];
+        foreach ($arrayFields as $field) {
+            if (isset($data[$field]) && is_array($data[$field])) {
+                $data[$field] = implode(', ', array_filter($data[$field]));
+            }
+        }
+        
+        if (!empty($data['child_birthdate'])) { 
+            // convert MM/DD/YYYY to YYYY-MM-DD
+            $parts = explode('/', $data['child_birthdate']);
+            if (count($parts) === 3) {
+                $data['child_birthdate'] = "{$parts[2]}-{$parts[0]}-{$parts[1]}";
+            }
+            $data['child_age'] = (int) \Carbon\Carbon::parse($data['child_birthdate'])->age; 
+        }
+        
         Eccd::create($data);
         return redirect()->route('eccd.index')->with('success', 'ECCD record created.');
     }
@@ -44,14 +70,29 @@ class EccdController extends Controller
     public function update(Request $request, $id)
     {
         $record = Eccd::active()->findOrFail($id);
-        $data = $request->validate([
-            'child_last_name' => 'required|string', 'child_first_name' => 'required|string',
-            'child_middle_name' => 'nullable|string', 'child_birthdate' => 'nullable|date',
-            'child_sex' => 'nullable|string', 'child_barangay' => 'nullable|string',
-            'mother_name' => 'nullable|string', 'father_name' => 'nullable|string',
-            'center_name' => 'nullable|string', 'nutritional_status' => 'nullable|string',
-            'remarks' => 'nullable|string',
-        ]);
+        $data = $request->except(['_token', '_method']);
+
+        // Handle array fields
+        $arrayFields = [
+            'mother_contact_home', 'mother_contact_work',
+            'father_contact_home', 'father_contact_work',
+            'child_has_items', 'physical_deformity', 'problems_with'
+        ];
+        foreach ($arrayFields as $field) {
+            if (isset($data[$field]) && is_array($data[$field])) {
+                $data[$field] = implode(', ', array_filter($data[$field]));
+            }
+        }
+
+        // Convert date format if needed
+        if (!empty($data['child_birthdate'])) {
+            $parts = explode('/', $data['child_birthdate']);
+            if (count($parts) === 3) {
+                $data['child_birthdate'] = "{$parts[2]}-{$parts[0]}-{$parts[1]}";
+            }
+            $data['child_age'] = (int) \Carbon\Carbon::parse($data['child_birthdate'])->age;
+        }
+
         $record->update($data);
         return redirect()->route('eccd.show', $id)->with('success', 'Record updated.');
     }
