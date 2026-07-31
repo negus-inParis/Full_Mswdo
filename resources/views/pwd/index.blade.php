@@ -136,7 +136,7 @@
                 <tr style="cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='{{ $hoverColor }}'" onmouseout="this.style.background='transparent'" onclick="window.location='{{ route('pwd.show', $r->pwd_id) }}'">
                     <td style="font-weight: bold; color: {{ $textColor }};">{{ $r->pwd_id }}</td>
                     <td style="font-family: monospace; font-weight: 600; color: #475569;">{{ $r->pwd_id_no ?? '—' }}</td>
-                    <td><strong>{{ $r->last_name }}, {{ $r->first_name }}{{ $r->middle_name ? ' ' . substr($r->middle_name, 0, 1) . '.' : '' }}</strong></td>
+                    <td><strong>{{ $r->full_name }}</strong></td>
                     <td>{{ $r->age ?? '—' }}</td>
                     <td>{{ $r->sex ?? '—' }}</td>
                     <td>{{ $r->barangay ?? '—' }}</td>
@@ -218,7 +218,7 @@ function searchRenewalRecords(query) {
                     html += '<div onclick="window.location=\'{{ route("pwd.create") }}?type=renewal&renew_id=' + r.pwd_id + '\'" style="padding:12px 16px;border-bottom:1px solid #f1f5f9;cursor:pointer;display:flex;align-items:center;gap:12px;transition:background .15s;" onmouseover="this.style.background=\'#eef2ff\'" onmouseout="this.style.background=\'#fff\'">';
                     html += '<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;">' + (r.first_name ? r.first_name[0] : '') + (r.last_name ? r.last_name[0] : '') + '</div>';
                     html += '<div style="flex:1;min-width:0;">';
-                    html += '<div style="font-weight:700;font-size:14px;color:#1e293b;">' + r.last_name + ', ' + r.first_name + (r.middle_name ? ' ' + r.middle_name[0] + '.' : '') + '</div>';
+                    html += '<div style="font-weight:700;font-size:14px;color:#1e293b;">' + r.last_name + ', ' + r.first_name + (r.middle_name ? ', ' + r.middle_name : '') + '</div>';
                     html += '<div style="font-size:12px;color:#64748b;">' + (r.pwd_id_no || '—') + ' · ' + (r.barangay || '—') + ' · Age: ' + (r.age || '—') + '</div>';
                     html += '</div>';
                     html += '<i class="fas fa-chevron-right" style="color:#cbd5e1;font-size:12px;"></i>';

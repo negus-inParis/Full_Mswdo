@@ -1,0 +1,27 @@
+/* ============================================================
+   BUTTONS — All .btn variants
+   @owner: components/buttons.css
+   @dependencies: base/variables.css
+   ============================================================ */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; border: none; transition: all .2s; text-decoration: none;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-block { width: 100%; }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text-secondary); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); background: rgba(37,99,235,.05); }
+.btn-success { background: var(--approved); color: #fff; }
+.btn-success:hover { background: #059669; }
+.btn-danger { background: var(--rejected); color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-warning { background: var(--pending); color: #fff; }
+.btn-purple { background: var(--senior); color: #fff; }
+.btn-green { background: var(--solo); color: #fff; }
+.btn-orange { background: var(--eccd); color: #fff; }
+.btn-indigo { background: var(--faced); color: #fff; }

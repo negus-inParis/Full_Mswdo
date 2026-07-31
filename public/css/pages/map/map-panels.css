@@ -1,0 +1,350 @@
+/* ============================================================
+   MAP PANELS — Barangay detail panel, panel toggle, family list
+   @owner: pages/map/map-panels.css
+   @dependencies: base/variables.css
+   @selectors: .map-detail-panel, .panel-*, .brgy-*
+   ============================================================ */
+
+/* ── Detail Panel Shell ── */
+.map-detail-panel {
+    position: absolute;
+    top: 0;
+    left: 60px;
+    width: 400px;
+    height: 100%;
+    z-index: 1050;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(20px);
+    box-shadow: 8px 0 32px rgba(15, 23, 42, 0.12);
+    border-right: 1px solid #e2e8f0;
+    transform: translateX(-115%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    font-family: 'DM Sans', sans-serif;
+    padding-top: 80px;
+    box-sizing: border-box;
+}
+.map-detail-panel.open { transform: translateX(0); }
+.map-detail-panel.collapsed { transform: translateX(-100%); }
+
+/* ── Panel Toggle Tab ── */
+.panel-toggle-tab {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 56px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    box-shadow: 4px 0 12px rgba(15, 23, 42, 0.08);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #475569;
+    z-index: 1200;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+    padding: 0;
+}
+.panel-toggle-tab:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    width: 28px;
+}
+.panel-toggle-tab i {
+    font-size: 13px;
+    transition: transform 0.25s;
+}
+
+/* ── Panel Head ── */
+.panel-head {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    position: relative;
+    background: linear-gradient(180deg, #ecfdf5 0%, rgba(255, 255, 255, 0) 100%);
+}
+.panel-close-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.06);
+    color: #64748b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+}
+.panel-close-btn:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+.panel-header-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #10b981;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    transition: all 0.3s;
+}
+.panel-header-text { flex: 1; min-width: 0; padding-right: 24px; }
+.panel-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.3;
+    word-wrap: break-word;
+}
+.panel-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    margin: 4px 0 0;
+    font-weight: 500;
+}
+
+/* ── Panel Body ── */
+.panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+.panel-body::-webkit-scrollbar { width: 5px; }
+.panel-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+.panel-body::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Barangay Stats Grid ── */
+.brgy-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.brgy-stat {
+    padding: 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+}
+.brgy-stat-val {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+}
+.brgy-stat-lbl {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 3px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+/* ── Vulnerable Tags ── */
+.brgy-vuln-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.brgy-vuln-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+.brgy-vuln-tag i { font-size: 10px; }
+.brgy-vuln-tag .tag-count {
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+/* ── Section Divider ── */
+.brgy-section-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #94a3b8;
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* ── Header Action Link ── */
+.brgy-header-action-link {
+    font-size: 11px;
+    font-weight: 700;
+    color: #10b981;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px solid rgba(16, 185, 129, 0.15);
+    transition: all 0.2s ease;
+    font-family: 'DM Sans', sans-serif;
+}
+.brgy-header-action-link:hover {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #059669;
+}
+
+/* ── Family Search ── */
+.brgy-search-box {
+    position: relative;
+    margin-bottom: 12px;
+}
+.brgy-search-box input {
+    width: 100%;
+    padding: 9px 12px 9px 34px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-family: 'DM Sans', sans-serif;
+    background: #f8fafc;
+    outline: none;
+    transition: border-color .2s;
+    box-sizing: border-box;
+}
+.brgy-search-box input:focus { border-color: #10b981; }
+.brgy-search-box .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* ── Family List Items ── */
+.brgy-family-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s;
+    border: 1px solid transparent;
+}
+.brgy-family-item:hover {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+.brgy-family-avatar {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+.brgy-family-avatar.male { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+.brgy-family-avatar.female { background: linear-gradient(135deg, #ec4899, #f472b6); }
+.brgy-family-avatar.default { background: linear-gradient(135deg, #64748b, #94a3b8); }
+.brgy-family-info { flex: 1; min-width: 0; }
+.brgy-family-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.brgy-family-meta {
+    font-size: 11px;
+    color: #64748b;
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+}
+.brgy-family-badges { display: flex; gap: 4px; flex-shrink: 0; }
+.brgy-badge-4ps, .brgy-badge-ip {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.brgy-badge-4ps { background: #fef3c7; color: #92400e; }
+.brgy-badge-ip { background: #ede9fe; color: #5b21b6; }
+.brgy-family-count {
+    text-align: center;
+    padding: 12px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-style: italic;
+}
+
+/* ── Panel Footer ── */
+.brgy-panel-foot {
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    text-align: center;
+}
+.brgy-panel-foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    background: #4f46e5;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .2s;
+}
+.brgy-panel-foot a:hover { background: #4338ca; }
+
+/* ── Loading Spinner ── */
+.brgy-loading {
+    text-align: center;
+    padding: 48px 20px;
+    color: #94a3b8;
+}
+.brgy-loading .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #10b981;
+    border-radius: 50%;
+    animation: brgySpinner .7s linear infinite;
+    margin: 0 auto 12px;
+}
+@keyframes brgySpinner { to { transform: rotate(360deg); } }

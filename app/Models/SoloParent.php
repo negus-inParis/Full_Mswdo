@@ -3,11 +3,24 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\AutoCapitalizeStrings;
 
 class SoloParent extends Model
 {
+    use AutoCapitalizeStrings;
+
     protected $table = 'solo_parent';
     protected $primaryKey = 'solo_id';
+    
+    /**
+     * Attributes that should be automatically capitalized (Title Case) when saved.
+     */
+    protected $capitalizeAttributes = [
+        'first_name', 'middle_name', 'last_name', 'suffix', 'place_of_birth',
+        'barangay', 'purok', 'address', 'educational_attainment', 'occupation',
+        'religion', 'company_agency', 'emergency_name', 'emergency_relationship',
+        'emergency_address'
+    ];
     
     protected $fillable = [
         'case_number',
@@ -65,5 +78,15 @@ class SoloParent extends Model
     }
 
     public function scopeActive($q) { return $q->where('is_deleted', false); }
-    public function getFullNameAttribute() { return trim("{$this->first_name} {$this->middle_name} {$this->last_name} {$this->suffix}"); }
+    public function getFullNameAttribute()
+    {
+        $fullName = "{$this->last_name}, {$this->first_name}";
+        if ($this->middle_name !== null && trim($this->middle_name) !== '') {
+            $fullName .= ", " . trim($this->middle_name);
+        }
+        if ($this->suffix !== null && trim($this->suffix) !== '') {
+            $fullName .= " " . trim($this->suffix);
+        }
+        return $fullName;
+    }
 }

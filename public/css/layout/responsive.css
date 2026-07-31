@@ -1,0 +1,18 @@
+/* ============================================================
+   RESPONSIVE — Media queries for mobile and print
+   @owner: layout/responsive.css
+   @dependencies: base/variables.css, layout/sidebar.css
+   ============================================================ */
+
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { width: 0; min-width: 0; overflow: hidden; }
+  .sidebar-toggle { display: none; }
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media print {
+  .sidebar, .topbar, .page-header-actions, .btn, .no-print { display: none !important; } /* acceptable: print override */
+  .page-content { padding: 0 !important; } /* acceptable: print override */
+}

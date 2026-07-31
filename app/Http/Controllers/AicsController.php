@@ -83,7 +83,97 @@ class AicsController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'beneficiary_dob' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The beneficiary date of birth must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The intake date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_granted' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date granted must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'family.*.birth_date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The family member birth date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token', 'family']);
+        
+        // Clean decimal values
+        if (isset($data['estimated_monthly_income'])) {
+            $val = $data['estimated_monthly_income'];
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $data['estimated_monthly_income'] = $val;
+        }
+        if (isset($data['amount_requested'])) {
+            $val = $data['amount_requested'];
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $data['amount_requested'] = $val;
+        }
         
         // 3-Month Rule Logic for Cash Assistance
         if (isset($data['assistance_type']) && $data['assistance_type'] === 'Financial' && isset($data['mode_of_financial_assistance']) && $data['mode_of_financial_assistance'] === 'Cash') {
@@ -105,7 +195,7 @@ class AicsController extends Controller
         }
         
         if (!empty($data['birthdate'])) { 
-            $data['age'] = now()->diffInYears($data['birthdate']); 
+            $data['age'] = (int)\Carbon\Carbon::parse($data['birthdate'])->age; 
         }
 
         // Default some fields that might be missing
@@ -134,6 +224,12 @@ class AicsController extends Controller
         if ($request->has('family')) {
             foreach ($request->family as $f) {
                 if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    if (isset($f['monthly_income'])) {
+                        $f['monthly_income'] = ($f['monthly_income'] !== null && $f['monthly_income'] !== '') ? str_replace(',', '', $f['monthly_income']) : null;
+                    }
+                    if (!empty($f['birth_date'])) {
+                        $f['birth_date'] = \Carbon\Carbon::parse($f['birth_date'])->format('Y-m-d');
+                    }
                     $aics->familyCompositions()->create($f);
                 }
             }
@@ -179,6 +275,26 @@ class AicsController extends Controller
     public function storeExisting(Request $request, $id)
     {
         $existing = Aics::active()->with('familyCompositions')->findOrFail($id);
+        
+        // Clean values in request
+        if ($request->has('estimated_monthly_income')) {
+            $val = $request->estimated_monthly_income;
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $request->merge(['estimated_monthly_income' => $val]);
+        }
+        if ($request->has('amount_requested')) {
+            $val = $request->amount_requested;
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $request->merge(['amount_requested' => $val]);
+        }
 
         // 3-Month Rule Logic for Cash Assistance
         if ($request->assistance_type === 'Financial' && $request->mode_of_financial_assistance === 'Cash') {
@@ -282,7 +398,7 @@ class AicsController extends Controller
         $newRecord->reviewed_approved_by = $request->reviewed_approved_by;
 
         if (!empty($newRecord->birthdate)) {
-            $newRecord->age = now()->diffInYears($newRecord->birthdate);
+            $newRecord->age = (int)\Carbon\Carbon::parse($newRecord->birthdate)->age;
         }
 
         $newRecord->save();
@@ -291,6 +407,12 @@ class AicsController extends Controller
         if ($request->has('unlock_edit') && $request->unlock_edit == '1' && $request->has('family')) {
             foreach ($request->family as $f) {
                 if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    if (isset($f['monthly_income'])) {
+                        $f['monthly_income'] = ($f['monthly_income'] !== null && $f['monthly_income'] !== '') ? str_replace(',', '', $f['monthly_income']) : null;
+                    }
+                    if (!empty($f['birth_date'])) {
+                        $f['birth_date'] = \Carbon\Carbon::parse($f['birth_date'])->format('Y-m-d');
+                    }
                     $newRecord->familyCompositions()->create($f);
                 }
             }
@@ -362,10 +484,100 @@ class AicsController extends Controller
     {
         $record = Aics::active()->findOrFail($id);
         
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'beneficiary_dob' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The beneficiary date of birth must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The intake date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_granted' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date granted must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'family.*.birth_date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The family member birth date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+        
         $data = $request->except(['_token', '_method', 'family']);
         
+        // Clean decimal values
+        if (isset($data['estimated_monthly_income'])) {
+            $val = $data['estimated_monthly_income'];
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $data['estimated_monthly_income'] = $val;
+        }
+        if (isset($data['amount_requested'])) {
+            $val = $data['amount_requested'];
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $data['amount_requested'] = $val;
+        }
+        
         if (!empty($data['birthdate'])) { 
-            $data['age'] = now()->diffInYears($data['birthdate']); 
+            $data['age'] = (int)\Carbon\Carbon::parse($data['birthdate'])->age; 
         }
 
         // Map PSGC location names
@@ -390,6 +602,12 @@ class AicsController extends Controller
             $record->familyCompositions()->delete();
             foreach ($request->family as $f) {
                 if (!empty($f['first_name']) || !empty($f['last_name'])) {
+                    if (isset($f['monthly_income'])) {
+                        $f['monthly_income'] = ($f['monthly_income'] !== null && $f['monthly_income'] !== '') ? str_replace(',', '', $f['monthly_income']) : null;
+                    }
+                    if (!empty($f['birth_date'])) {
+                        $f['birth_date'] = \Carbon\Carbon::parse($f['birth_date'])->format('Y-m-d');
+                    }
                     $record->familyCompositions()->create($f);
                 }
             }

@@ -1,0 +1,314 @@
+/* ============================================================
+   SIDEBAR — Structure, navigation, collapsed state, toggle, tooltips
+   @owner: layout/sidebar.css
+   @dependencies: base/variables.css
+   @selectors: .sidebar, .sidebar-*, .nav-item, .nav-icon, .nav-section-label,
+               .nav-divider, .sidebar-toggle, [data-sidebar="collapsed"]
+   ============================================================ */
+
+/* ── Sidebar Shell ── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--sidebar-bg);
+  position: sticky; top: 0;
+  height: 100vh;
+  display: flex; flex-direction: column;
+  z-index: 100;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  transition: width .4s cubic-bezier(.4,0,.2,1),
+              min-width .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Sidebar Header ── */
+.sidebar-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.sidebar-logo .s-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #818cf8);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #fff;
+}
+.sidebar-logo .s-text h2 { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.3; }
+.sidebar-logo .s-text p { font-size: 10px; color: var(--sidebar-text); }
+
+/* ── Logo text: slide-fade ── */
+.sidebar .s-text {
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 1;
+  max-width: 180px;
+  transform: translateX(0);
+  transition: opacity .25s ease .1s, max-width .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Sidebar Nav ── */
+.sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; overflow-x: hidden; }
+
+/* Section divider line */
+.nav-divider {
+  height: 1px;
+  background: rgba(255,255,255,.08);
+  margin: 10px 12px;
+  transition: margin .4s cubic-bezier(.4,0,.2,1), opacity .3s ease;
+}
+
+.nav-section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: #475569; padding: 12px 8px 6px;
+  white-space: nowrap; overflow: hidden;
+  transition: opacity .25s ease, height .4s cubic-bezier(.4,0,.2,1), padding .4s cubic-bezier(.4,0,.2,1), margin .4s cubic-bezier(.4,0,.2,1);
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  color: var(--sidebar-text); text-decoration: none;
+  font-size: 13.5px; font-weight: 500; cursor: pointer;
+  margin-bottom: 2px;
+  transition: background .18s, color .18s, padding .4s cubic-bezier(.4,0,.2,1), gap .4s cubic-bezier(.4,0,.2,1);
+}
+.nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+.nav-item.active { background: rgba(37,99,235,.2); color: var(--accent); }
+.nav-item .nav-icon {
+  width: 20px; min-width: 20px; text-align: center; font-size: 15px; flex-shrink: 0;
+}
+
+/* ── Nav item text: slide-fade right→left on collapse, left→right on expand ── */
+.nav-item > span:not(.nav-icon) {
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 1;
+  max-width: 200px;
+  transform: translateX(0);
+  transition: opacity .25s ease .1s, max-width .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Per-module active colors ── */
+.nav-item.mod-aics.active { color: var(--aics); background: rgba(37,99,235,.15); }
+.nav-item.mod-senior.active { color: #a78bfa; background: rgba(124,58,237,.15); }
+.nav-item.mod-solo.active { color: #4ade80; background: rgba(22,163,74,.15); }
+.nav-item.mod-eccd.active { color: #fb923c; background: rgba(234,88,12,.15); }
+.nav-item.mod-pwd.active { color: #4ade80; background: rgba(22,163,74,.15); }
+.nav-item.mod-faced.active { color: #818cf8; background: rgba(79,70,229,.15); }
+.nav-item.mod-map.active { color: #34d399; background: rgba(16,185,129,.15); }
+.nav-item.mod-programs.active { color: #f59e0b; background: rgba(245,158,11,.15); }
+
+/* ── Per-module hover colors ── */
+.nav-item.mod-aics:hover { color: var(--aics); background: rgba(37,99,235,.1); }
+.nav-item.mod-senior:hover { color: #a78bfa; background: rgba(124,58,237,.1); }
+.nav-item.mod-solo:hover { color: #4ade80; background: rgba(22,163,74,.1); }
+.nav-item.mod-eccd:hover { color: #fb923c; background: rgba(234,88,12,.1); }
+.nav-item.mod-pwd:hover { color: #4ade80; background: rgba(22,163,74,.1); }
+.nav-item.mod-faced:hover { color: #818cf8; background: rgba(79,70,229,.1); }
+.nav-item.mod-map:hover { color: #34d399; background: rgba(16,185,129,.1); }
+.nav-item.mod-programs:hover { color: #f59e0b; background: rgba(245,158,11,.1); }
+
+/* ── Immersive Map Mode ── */
+.app-layout.map-immersive .sidebar {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+              min-width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Sidebar Footer ── */
+.sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,.06); transition: padding .4s cubic-bezier(.4,0,.2,1); }
+.user-info { display: flex; align-items: center; gap: 10px; transition: gap .4s cubic-bezier(.4,0,.2,1); }
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #818cf8);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: #fff; font-weight: 700;
+}
+.user-details .user-name { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; }
+.user-details .user-role { font-size: 11px; color: var(--sidebar-text); white-space: nowrap; overflow: hidden; }
+.user-details {
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity .25s ease .1s, width .4s cubic-bezier(.4,0,.2,1);
+}
+.btn-logout {
+  background: none; border: none; color: var(--sidebar-text);
+  cursor: pointer; font-size: 16px; padding: 4px; border-radius: 4px;
+  transition: color .2s, opacity .25s ease .1s, width .4s cubic-bezier(.4,0,.2,1), padding .4s cubic-bezier(.4,0,.2,1);
+  opacity: 1;
+}
+.btn-logout:hover { color: var(--rejected); }
+
+
+/* ============================================================
+   COLLAPSED STATE
+   Driven by [data-sidebar="collapsed"] on .app-layout
+   ============================================================ */
+
+/* ── Transition suppression (used by sidebar.js on page load) ── */
+.app-layout.no-transition,
+.app-layout.no-transition .sidebar,
+.app-layout.no-transition .main-content,
+.app-layout.no-transition .sidebar-toggle,
+.app-layout.no-transition .sidebar * {
+  transition: none !important; /* acceptable: JS page-load suppression */
+}
+
+/* ── Seam Toggle Button (circular, on sidebar edge) ── */
+.sidebar-toggle {
+  position: fixed;
+  top: 50%;
+  left: calc(var(--sidebar-w) - 15px);
+  transform: translateY(-50%);
+  z-index: 1000;
+
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: var(--white);
+  color: #000000;
+  cursor: pointer;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  transition: left .4s cubic-bezier(.4,0,.2,1), background .2s, color .2s, transform .2s;
+  transform-origin: center center;
+}
+.sidebar-toggle:hover {
+  background: var(--white);
+  color: #000000;
+  box-shadow: 0 3px 12px rgba(0,0,0,.15);
+  transform: translateY(-50%) scale(1.1);
+}
+.sidebar-toggle:active {
+  transform: translateY(-50%) scale(0.95);
+}
+.sidebar-toggle i {
+  transition: transform .4s cubic-bezier(.4,0,.2,1);
+  line-height: 1;
+}
+
+/* ── Collapsed: set sidebar width ── */
+.app-layout[data-sidebar="collapsed"] {
+  --sidebar-w: 68px;
+}
+
+/* ── Rotate toggle chevron ── */
+.app-layout[data-sidebar="collapsed"] .sidebar-toggle i {
+  transform: rotate(180deg);
+}
+
+/* ── Slide-fade text elements: right→left out ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .s-text,
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-item > span:not(.nav-icon) {
+  opacity: 0;
+  max-width: 0;
+  transform: translateX(-12px);
+  pointer-events: none;
+  transition: opacity .2s ease, max-width .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Fade out labels, user details, logout ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-section-label,
+.app-layout[data-sidebar="collapsed"] .sidebar .user-details,
+.app-layout[data-sidebar="collapsed"] .sidebar .btn-logout {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Collapsed text: remove from flow ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .user-details {
+  width: 0;
+  flex: 0 0 0px;
+  transition: opacity .2s ease, width .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Nav items: center icon, keep icon size constant (20px / 15px) ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-item {
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+  position: relative;
+}
+
+/* ── Sidebar nav padding ── */
+.app-layout[data-sidebar="collapsed"] .sidebar-nav {
+  padding: 16px 0;
+}
+
+/* ── Section labels: collapse height ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-section-label {
+  height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* ── Divider: shorten to centered dot ── */
+.app-layout[data-sidebar="collapsed"] .nav-divider {
+  margin: 10px 20px;
+}
+
+/* ── Sidebar header: center icon ── */
+.app-layout[data-sidebar="collapsed"] .sidebar-header {
+  padding: 16px 0 12px;
+  display: flex;
+  justify-content: center;
+}
+.app-layout[data-sidebar="collapsed"] .sidebar-logo {
+  justify-content: center;
+  gap: 0;
+}
+
+/* ── Footer: center user avatar ── */
+.app-layout[data-sidebar="collapsed"] .sidebar-footer {
+  padding: 12px 0;
+}
+.app-layout[data-sidebar="collapsed"] .user-info {
+  justify-content: center;
+  gap: 0;
+}
+.app-layout[data-sidebar="collapsed"] .user-avatar {
+  margin: 0 auto;
+}
+.app-layout[data-sidebar="collapsed"] .btn-logout {
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  transition: opacity .2s ease, width .4s cubic-bezier(.4,0,.2,1), padding .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Tooltip on hover (collapsed mode) ── */
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-item::after {
+  content: attr(title);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--sidebar-bg);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  z-index: 200;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+.app-layout[data-sidebar="collapsed"] .sidebar .nav-item:hover::after {
+  opacity: 1;
+}

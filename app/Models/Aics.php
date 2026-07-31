@@ -3,11 +3,25 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\AutoCapitalizeStrings;
 
 class Aics extends Model
 {
+    use AutoCapitalizeStrings;
+
     protected $table = 'aics';
     protected $primaryKey = 'aics_id';
+
+    /**
+     * Attributes that should be automatically capitalized (Title Case) when saved.
+     */
+    protected $capitalizeAttributes = [
+        'client_last_name', 'client_first_name', 'client_middle_name', 'client_suffix',
+        'beneficiary_last_name', 'beneficiary_first_name', 'beneficiary_middle_name', 'beneficiary_suffix',
+        'place_of_birth', 'beneficiary_place_of_birth', 'relationship_to_beneficiary',
+        'payee_name', 'payee_address', 'religion', 'nationality', 'barangay', 'address',
+        'educational_attainment', 'occupation', 'assistance_type', 'source_of_assistance', 'source_of_fund'
+    ];
     protected $fillable = [
         'family_id', 'intake_reference_no', 'mode_of_admission', 'referring_party',
         'client_last_name', 'client_first_name', 'client_middle_name', 'client_suffix',
@@ -27,6 +41,7 @@ class Aics extends Model
         'birthdate' => 'date', 
         'beneficiary_dob' => 'date', 
         'date_granted' => 'date',
+        'age' => 'integer',
         'amount' => 'decimal:2', 
         'estimated_monthly_income' => 'decimal:2',
         'is_deleted' => 'boolean'
@@ -44,7 +59,11 @@ class Aics extends Model
 
     public function getClientFullNameAttribute()
     {
-        return trim("{$this->client_last_name}, {$this->client_first_name} {$this->client_middle_name}");
+        $fullName = "{$this->client_last_name}, {$this->client_first_name}";
+        if ($this->client_middle_name !== null && trim($this->client_middle_name) !== '') {
+            $fullName .= ", " . trim($this->client_middle_name);
+        }
+        return $fullName;
     }
 
     public function scopeActive($query)

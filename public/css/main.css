@@ -1,0 +1,38 @@
+/* ============================================================
+   MAIN — CSS Import Orchestrator
+   @owner: main.css
+   
+   This file loads all modular CSS files in the correct order.
+   Loaded by app.blade.php and login.blade.php.
+   
+   Order matters:
+   1. Base (variables → reset → utilities)
+   2. Layout (app-shell → sidebar → responsive)
+   3. Components (alphabetical)
+   4. Pages (login — other pages load their own CSS)
+   ============================================================ */
+
+/* ── Base ── */
+@import url('base/variables.css');
+@import url('base/reset.css');
+@import url('base/utilities.css');
+
+/* ── Layout ── */
+@import url('layout/app-shell.css');
+@import url('layout/sidebar.css');
+@import url('layout/responsive.css');
+
+/* ── Components ── */
+@import url('components/buttons.css');
+@import url('components/cards.css');
+@import url('components/tables.css');
+@import url('components/forms.css');
+@import url('components/badges.css');
+@import url('components/alerts.css');
+@import url('components/toasts.css');
+@import url('components/pagination.css');
+@import url('components/profile.css');
+@import url('components/page-header.css');
+
+/* ── Pages ── */
+@import url('pages/login.css');

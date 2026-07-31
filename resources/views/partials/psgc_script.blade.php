@@ -25,11 +25,20 @@ document.addEventListener('DOMContentLoaded', async function() {
     const cityName = document.getElementById('cityName');
     const brgyName = document.getElementById('barangayName');
 
+    // Optional code hidden inputs (for FACED form)
+    const regCode = document.getElementById('regionCode');
+    const provCode = document.getElementById('provinceCode');
+    const cityCode = document.getElementById('cityCode');
+    const brgyCode = document.getElementById('barangayCode');
+
     if(!regionSelect) return;
 
     // Attach Event Listeners FIRST
     regionSelect.addEventListener('change', async function() {
-        if(this.selectedIndex > 0) regName.value = this.options[this.selectedIndex].text;
+        if(this.selectedIndex > 0) {
+            regName.value = this.options[this.selectedIndex].dataset.plain || this.options[this.selectedIndex].text;
+            if(regCode) regCode.value = this.value;
+        }
         provinceSelect.innerHTML = '<option value="">Loading...</option>';
         provinceSelect.disabled = true;
         citySelect.innerHTML = '<option value="">Select Province First</option>';
@@ -60,13 +69,17 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else if (defaultProvCode && (!provName.value || provName.value === '' || provName.value === 'Bohol')) {
                 provinceSelect.value = defaultProvCode;
                 provName.value = 'Bohol';
+                if(provCode) provCode.value = defaultProvCode;
                 provinceSelect.dispatchEvent(new Event('change'));
             }
         } catch(e) {}
     });
 
     provinceSelect.addEventListener('change', async function() {
-        if(this.selectedIndex > 0) provName.value = this.options[this.selectedIndex].text;
+        if(this.selectedIndex > 0) {
+            provName.value = this.options[this.selectedIndex].text;
+            if(provCode) provCode.value = this.value;
+        }
         citySelect.innerHTML = '<option value="">Loading...</option>';
         citySelect.disabled = true;
         barangaySelect.innerHTML = '<option value="">Select City First</option>';
@@ -95,17 +108,32 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else if (defaultCityCode && (!cityName.value || cityName.value === '' || cityName.value === 'Balilihan')) {
                 citySelect.value = defaultCityCode;
                 cityName.value = 'Balilihan';
+                if(cityCode) cityCode.value = defaultCityCode;
                 citySelect.dispatchEvent(new Event('change'));
             }
         } catch(e) {}
     });
 
     citySelect.addEventListener('change', async function() {
-        if(this.selectedIndex > 0) cityName.value = this.options[this.selectedIndex].text;
+        if(this.selectedIndex > 0) {
+            cityName.value = this.options[this.selectedIndex].text;
+            if(cityCode) cityCode.value = this.value;
+        }
         barangaySelect.innerHTML = '<option value="">Loading...</option>';
         barangaySelect.disabled = true;
 
-        if(!this.value) return;
+        const permBarangaySelect = document.getElementById('permBarangaySelect');
+        if (permBarangaySelect) {
+            permBarangaySelect.innerHTML = '<option value="">Loading...</option>';
+            permBarangaySelect.disabled = true;
+        }
+
+        if(!this.value) {
+            if (permBarangaySelect) {
+                permBarangaySelect.innerHTML = '<option value="">Select City First</option>';
+            }
+            return;
+        }
 
         try {
             const allBrgys = await loadPSGC('barangays');
@@ -120,11 +148,33 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             });
             barangaySelect.disabled = false;
+
+            if (permBarangaySelect) {
+                permBarangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+                brgys.forEach(b => {
+                    let opt = new Option(b.name, b.name);
+                    permBarangaySelect.add(opt);
+                });
+                permBarangaySelect.disabled = false;
+                
+                const existingVal = permBarangaySelect.dataset.existing;
+                if (existingVal) {
+                    for (let opt of permBarangaySelect.options) {
+                        if (opt.value.toUpperCase() === existingVal.toUpperCase()) {
+                            permBarangaySelect.value = opt.value;
+                            break;
+                        }
+                    }
+                }
+            }
         } catch(e) {}
     });
 
     barangaySelect.addEventListener('change', function() {
-        if(this.selectedIndex > 0) brgyName.value = this.options[this.selectedIndex].text;
+        if(this.selectedIndex > 0) {
+            brgyName.value = this.options[this.selectedIndex].text;
+            if(brgyCode) brgyCode.value = this.value;
+        }
     });
 
     // NOW execute the initial fetch
@@ -135,7 +185,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         let existingRegionCode = null;
         
         regions.forEach(r => {
-            let opt = new Option(r.name, r.code);
+            // Display "Region VII — Central Visayas" but store just the name
+            let label = r.regionName && r.regionName !== r.name
+                ? r.regionName + ' — ' + r.name
+                : r.name;
+            let opt = new Option(label, r.code);
+            opt.dataset.plain = r.name; // store plain name for hidden input
             regionSelect.add(opt);
             if (r.name.toLowerCase().includes('central visayas') || r.name.includes('VII')) {
                 defaultRegionCode = r.code;
@@ -151,6 +206,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         } else if (defaultRegionCode && (!regName.value || regName.value === '' || regName.value === 'Central Visayas')) {
             regionSelect.value = defaultRegionCode;
             regName.value = 'Central Visayas';
+            if(regCode) regCode.value = defaultRegionCode;
             regionSelect.dispatchEvent(new Event('change'));
         }
     } catch(e) {

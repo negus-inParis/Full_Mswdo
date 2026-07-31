@@ -39,8 +39,73 @@ class SoloParentController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_issuance' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date of issuance must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'family.*.birth_date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The family member birth date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token', 'family', 'contact_numbers', 'emergency_contact_numbers']);
         
+        // Fix monthly_income blank value
+        if (isset($data['monthly_income'])) {
+            $income = $data['monthly_income'];
+            if ($income !== null && $income !== '') {
+                $income = str_replace(',', '', $income);
+            } else {
+                $income = null;
+            }
+            $data['monthly_income'] = $income;
+        }
+
         // Handle JSON arrays
         $data['contact_numbers'] = array_filter($request->contact_numbers ?? []);
         $data['emergency_contact_numbers'] = array_filter($request->emergency_contact_numbers ?? []);
@@ -88,8 +153,73 @@ class SoloParentController extends Controller
     {
         $record = SoloParent::active()->findOrFail($id);
         
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_issuance' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date of issuance must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'family.*.birth_date' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                        $parts = explode('-', $value);
+                        if (checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])) {
+                            return;
+                        }
+                    }
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The family member birth date must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+        
         $data = $request->except(['_token', '_method', 'family', 'contact_numbers', 'emergency_contact_numbers']);
         
+        // Fix monthly_income blank value
+        if (isset($data['monthly_income'])) {
+            $income = $data['monthly_income'];
+            if ($income !== null && $income !== '') {
+                $income = str_replace(',', '', $income);
+            } else {
+                $income = null;
+            }
+            $data['monthly_income'] = $income;
+        }
+
         $data['contact_numbers'] = array_filter($request->contact_numbers ?? []);
         $data['emergency_contact_numbers'] = array_filter($request->emergency_contact_numbers ?? []);
         

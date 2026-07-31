@@ -194,9 +194,27 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
 <div class="data-section">
     <div class="data-section-header"><i class="fas fa-users"></i> Family Background</div>
     <div class="data-row">
-        <div class="data-cell"><div class="lbl">Father</div><div class="val {{ !$v('father_last_name') ? 'empty' : '' }}">{{ $v('father_last_name') ? $record->father_last_name . ', ' . $record->father_first_name . ' ' . $record->father_middle_name : '—' }}</div></div>
-        <div class="data-cell"><div class="lbl">Mother</div><div class="val {{ !$v('mother_last_name') ? 'empty' : '' }}">{{ $v('mother_last_name') ? $record->mother_last_name . ', ' . $record->mother_first_name . ' ' . $record->mother_middle_name : '—' }}</div></div>
-        <div class="data-cell"><div class="lbl">Guardian</div><div class="val {{ !$v('guardian_last_name') ? 'empty' : '' }}">{{ $v('guardian_last_name') ? $record->guardian_last_name . ', ' . $record->guardian_first_name . ' ' . $record->guardian_middle_name : '—' }}</div></div>
+        <div class="data-cell">
+            <div class="lbl">Father</div>
+            <div class="val {{ !$v('father_last_name') ? 'empty' : '' }}">
+                {{ $v('father_last_name') ? $record->father_last_name . ', ' . $record->father_first_name . ' ' . $record->father_middle_name : '—' }}
+                @if($v('father_contact')) <span style="font-size:12px;color:#64748b;display:block;margin-top:2px;"><i class="fas fa-phone-alt" style="font-size:10px;margin-right:2px;"></i> {{ $v('father_contact') }}</span> @endif
+            </div>
+        </div>
+        <div class="data-cell">
+            <div class="lbl">Mother</div>
+            <div class="val {{ !$v('mother_last_name') ? 'empty' : '' }}">
+                {{ $v('mother_last_name') ? $record->mother_last_name . ', ' . $record->mother_first_name . ' ' . $record->mother_middle_name : '—' }}
+                @if($v('mother_contact')) <span style="font-size:12px;color:#64748b;display:block;margin-top:2px;"><i class="fas fa-phone-alt" style="font-size:10px;margin-right:2px;"></i> {{ $v('mother_contact') }}</span> @endif
+            </div>
+        </div>
+        <div class="data-cell">
+            <div class="lbl">Guardian</div>
+            <div class="val {{ !$v('guardian_last_name') ? 'empty' : '' }}">
+                {{ $v('guardian_last_name') ? $record->guardian_last_name . ', ' . $record->guardian_first_name . ' ' . $record->guardian_middle_name : '—' }}
+                @if($v('guardian_contact')) <span style="font-size:12px;color:#64748b;display:block;margin-top:2px;"><i class="fas fa-phone-alt" style="font-size:10px;margin-right:2px;"></i> {{ $v('guardian_contact') }}</span> @endif
+            </div>
+        </div>
     </div>
 </div>
 

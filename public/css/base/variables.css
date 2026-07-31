@@ -1,0 +1,54 @@
+/* ============================================================
+   VARIABLES — Design tokens for the entire application
+   @owner: base/variables.css
+   @dependencies: none
+   @used-by: all other CSS files via CSS custom properties
+   ============================================================ */
+
+@import url('fonts.css');
+
+:root {
+  /* ── Sidebar ── */
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #2563eb;
+  --sidebar-hover: #1e293b;
+  --sidebar-w: 260px;
+
+  /* ── Layout ── */
+  --main-bg: #f8fafc;
+  --white: #ffffff;
+  --header-h: 64px;
+
+  /* ── Brand / Accent ── */
+  --accent: #2563eb;
+
+  /* ── Module Colors ── */
+  --aics: #2563eb;
+  --senior: #7c3aed;
+  --solo: #16a34a;
+  --eccd: #ea580c;
+  --pwd: #dc2626;
+  --faced: #4f46e5;
+
+  /* ── Text ── */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+
+  /* ── Borders & Shadows ── */
+  --border: #e2e8f0;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+
+  /* ── Radii ── */
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  /* ── Status Colors ── */
+  --pending: #f59e0b;
+  --approved: #10b981;
+  --released: #3b82f6;
+  --rejected: #ef4444;
+}

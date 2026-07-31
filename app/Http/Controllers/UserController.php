@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * UserController
@@ -84,15 +85,28 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
-            'role'     => 'required|in:Admin,Staff',
+            'name'          => 'required|string|max:255',
+            'email'         => 'required|email|unique:users,email',
+            'password'      => 'required|min:6',
+            'role'          => 'required|in:Admin,Staff',
+            'avatar_type'   => 'nullable|in:initial,cat,dog,capybara,monkey,upload',
+            'accent_color'  => 'nullable|string|max:7',
+            'pet_type'      => 'nullable|in:cat,dog,capybara,monkey,dino,rubber_duck,panda,totoro',
+            'avatar_upload' => 'nullable|image|max:2048',
         ]);
 
-        // Password is auto-hashed by the User model cast, but we hash here
-        // explicitly for clarity and future-proofing.
         $data['password'] = Hash::make($data['password']);
+
+        // Handle uploaded avatar image
+        if ($request->hasFile('avatar_upload')) {
+            $data['avatar_path'] = $request->file('avatar_upload')->store('avatars', 'public');
+            $data['avatar_type'] = 'upload';
+        }
+        unset($data['avatar_upload']);
+
+        // Set defaults for missing optional fields
+        $data['avatar_type']  = $data['avatar_type'] ?? 'initial';
+        $data['accent_color'] = $data['accent_color'] ?? '#6366f1';
 
         $user = User::create($data);
 
@@ -119,23 +133,44 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         $data = $request->validate([
-            'name'         => 'required|string|max:255',
-            'email'        => 'required|email|unique:users,email,' . $id,
-            'role'         => 'required|in:Admin,Staff',
-            'is_active'    => 'nullable|boolean',
-            'new_password' => 'nullable|min:6',
+            'name'          => 'required|string|max:255',
+            'email'         => 'required|email|unique:users,email,' . $id,
+            'role'          => 'required|in:Admin,Staff',
+            'is_active'     => 'nullable|boolean',
+            'new_password'  => 'nullable|min:6',
+            'avatar_type'   => 'nullable|in:initial,cat,dog,capybara,monkey,upload',
+            'accent_color'  => 'nullable|string|max:7',
+            'pet_type'      => 'nullable|in:cat,dog,capybara,monkey,dino,rubber_duck,panda,totoro',
+            'avatar_upload' => 'nullable|image|max:2048',
         ]);
 
-        // Checkbox: present in form = active, absent = inactive
         $data['is_active'] = $request->boolean('is_active');
 
-        // Only update password if a new one was provided
         if ($request->filled('new_password')) {
             $data['password'] = Hash::make($request->new_password);
         }
-
-        // Remove new_password from $data so it doesn't get passed to update()
         unset($data['new_password']);
+
+        // Handle uploaded avatar — delete old upload if replacing
+        if ($request->hasFile('avatar_upload')) {
+            if ($user->avatar_type === 'upload' && $user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+            $data['avatar_path'] = $request->file('avatar_upload')->store('avatars', 'public');
+            $data['avatar_type'] = 'upload';
+        } elseif (isset($data['avatar_type']) && $data['avatar_type'] !== 'upload') {
+            // Switching from upload to preset — clean up old file
+            if ($user->avatar_type === 'upload' && $user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+            $data['avatar_path'] = null;
+        }
+        unset($data['avatar_upload']);
+
+        // Allow clearing pet (empty string from form)
+        if ($request->has('pet_type') && empty($request->pet_type)) {
+            $data['pet_type'] = null;
+        }
 
         $user->update($data);
 
@@ -171,6 +206,35 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->with('success', "{$user->name}'s account has been deactivated.");
+    }
+
+    // =========================================================================
+    // FORCE DELETE (Permanent Delete)
+    // =========================================================================
+
+    /**
+     * Permanently delete a user from the system.
+     */
+    public function forceDelete($id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        // Delete custom uploaded avatar if exists
+        if ($user->avatar_type === 'upload' && $user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $name = $user->name;
+        $user->delete();
+
+        ActivityLog::log('delete', 'users', "Permanently deleted user account: {$name}");
+
+        return redirect()->route('users.index')
+            ->with('success', "User account for {$name} has been permanently deleted.");
     }
 
     // =========================================================================
@@ -210,11 +274,14 @@ class UserController extends Controller
         $user = User::with('activityLogs')->findOrFail($id);
 
         // Summary stats
+        $lastAction = $user->activityLogs->first(); // Most recent log of ANY type
+
         $stats = [
             'total_logins'  => $user->activityLogs->where('action', 'login')->count(),
             'total_actions' => $user->activityLogs->whereNotIn('action', ['login', 'logout'])->count(),
             'last_login'    => $user->last_login?->performed_at?->format('M d, Y h:i A'),
-            'last_logout'   => $user->last_logout?->performed_at?->format('M d, Y h:i A'),
+            'last_action'   => $lastAction ? $lastAction->performed_at->format('M d, Y h:i A') : null,
+            'last_action_desc' => $lastAction ? $lastAction->description : null,
             'is_online'     => $user->is_online,
         ];
 
@@ -232,9 +299,15 @@ class UserController extends Controller
 
         return response()->json([
             'user'  => [
-                'name'  => $user->name,
-                'email' => $user->email,
-                'role'  => $user->role,
+                'name'         => $user->name,
+                'email'        => $user->email,
+                'role'         => $user->role,
+                'avatar_type'  => $user->avatar_type,
+                'avatar_url'   => $user->avatar_type === 'upload' && $user->avatar_path
+                    ? asset('storage/' . $user->avatar_path)
+                    : ($user->avatar_type !== 'initial' ? asset('img/avatars/' . $user->avatar_type . '.png') : null),
+                'accent_color' => $user->accent_color,
+                'pet_type'     => $user->pet_type,
             ],
             'stats' => $stats,
             'logs'  => $logs,

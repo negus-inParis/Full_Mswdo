@@ -75,7 +75,7 @@
                 @endphp
                 <tr style="cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='{{ $hoverColor }}'" onmouseout="this.style.background='transparent'" onclick="window.location='{{ route('eccd.show', $r->eccd_id) }}'">
                     <td style="font-weight: bold; color: {{ $textColor }};">{{ $r->eccd_id }}</td>
-                    <td><strong>{{ $r->child_last_name }}, {{ $r->child_first_name }}{{ $r->child_middle_name ? ' ' . substr($r->child_middle_name, 0, 1) . '.' : '' }}</strong></td>
+                    <td><strong>{{ $r->full_name }}</strong></td>
                     <td>{{ $r->child_age ?? '—' }}</td>
                     <td>{{ $r->child_sex ?? '—' }}</td>
                     <td>{{ $r->child_barangay ?? '—' }}</td>

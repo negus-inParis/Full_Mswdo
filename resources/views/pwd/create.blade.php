@@ -119,11 +119,10 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
                 </div>
                 <div class="form-group">
                     <label>6. Sex <span class="text-danger">*</span></label>
-                    <select name="sex" id="sexSelect" class="form-control" required onchange="changeTheme(this.value)">
-                        <option value="">Select Sex</option>
-                        <option value="Male" {{ ($r->sex ?? '') === 'Male' ? 'selected' : '' }}>Male</option>
-                        <option value="Female" {{ ($r->sex ?? '') === 'Female' ? 'selected' : '' }}>Female</option>
-                    </select>
+                    <div class="radio-group-badge">
+                        <div class="checkbox-badge"><input type="radio" name="sex" id="sex_male" value="Male" required onchange="changeTheme(this.value)" {{ ($r->sex ?? '') === 'Male' ? 'checked' : '' }}><label for="sex_male"><i class="fas fa-mars"></i> Male</label></div>
+                        <div class="checkbox-badge"><input type="radio" name="sex" id="sex_female" value="Female" onchange="changeTheme(this.value)" {{ ($r->sex ?? '') === 'Female' ? 'checked' : '' }}><label for="sex_female"><i class="fas fa-venus"></i> Female</label></div>
+                    </div>
                 </div>
             </div>
             <div class="form-group" style="max-width: 400px;">
@@ -347,27 +346,30 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
         <div class="section-header"><i class="fas fa-users"></i> 17. Family Background</div>
         <div class="section-body">
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; margin-bottom:14px;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Father's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Father's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
                     <input type="text" name="father_last_name" class="form-control" placeholder="Last Name" value="{{ $r->father_last_name ?? '' }}">
                     <input type="text" name="father_first_name" class="form-control" placeholder="First Name" value="{{ $r->father_first_name ?? '' }}">
                     <input type="text" name="father_middle_name" class="form-control" placeholder="Middle Name" value="{{ $r->father_middle_name ?? '' }}">
+                    <input type="text" name="father_contact" class="form-control" placeholder="Contact No." value="{{ $r->father_contact ?? '' }}">
                 </div>
             </div>
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; margin-bottom:14px;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Mother's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Mother's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
                     <input type="text" name="mother_last_name" class="form-control" placeholder="Last Name" value="{{ $r->mother_last_name ?? '' }}">
                     <input type="text" name="mother_first_name" class="form-control" placeholder="First Name" value="{{ $r->mother_first_name ?? '' }}">
                     <input type="text" name="mother_middle_name" class="form-control" placeholder="Middle Name" value="{{ $r->mother_middle_name ?? '' }}">
+                    <input type="text" name="mother_contact" class="form-control" placeholder="Contact No." value="{{ $r->mother_contact ?? '' }}">
                 </div>
             </div>
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Guardian's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Guardian's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
                     <input type="text" name="guardian_last_name" class="form-control" placeholder="Last Name" value="{{ $r->guardian_last_name ?? '' }}">
                     <input type="text" name="guardian_first_name" class="form-control" placeholder="First Name" value="{{ $r->guardian_first_name ?? '' }}">
                     <input type="text" name="guardian_middle_name" class="form-control" placeholder="Middle Name" value="{{ $r->guardian_middle_name ?? '' }}">
+                    <input type="text" name="guardian_contact" class="form-control" placeholder="Contact No." value="{{ $r->guardian_contact ?? '' }}">
                 </div>
             </div>
         </div>
@@ -597,8 +599,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Auto-initialize on page load for renewal records
     var birthdateVal = document.getElementById('birthdateInput').value;
     if (birthdateVal) calculateAge();
-    var sexVal = document.getElementById('sexSelect').value;
-    if (sexVal) changeTheme(sexVal);
+    var sexRadio = document.querySelector('input[name="sex"]:checked');
+    if (sexRadio) changeTheme(sexRadio.value);
     // Show employment details panel if Employed or Self-Employed was pre-selected
     var empChecked = document.querySelector('input[name="employment_status"]:checked');
     if (empChecked) toggleEmployment();

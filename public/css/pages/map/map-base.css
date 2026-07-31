@@ -1,0 +1,160 @@
+/* ============================================================
+   MAP BASE — Container, MapLibre overrides, rendering quality
+   @owner: pages/map/map-base.css
+   @dependencies: base/variables.css, maplibre-gl.css
+   @selectors: #map, #mapContainer, .maplibregl-* overrides
+   ============================================================ */
+
+/* ── Map background ── */
+#map {
+    background-color: #f8fafc;
+}
+
+/* ── Remove focus outlines from MapLibre canvas ── */
+.maplibregl-canvas:focus { outline: none; }
+
+/* ── MapLibre navigation controls ── */
+.maplibregl-ctrl-group {
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    border: 1px solid #e2e8f0;
+}
+.maplibregl-ctrl-group button {
+    width: 32px;
+    height: 32px;
+}
+
+/* ── Attribution styling ── */
+.maplibregl-ctrl-attrib {
+    font-size: 10px;
+    background: rgba(255,255,255,.7);
+    border-radius: 6px;
+}
+
+/* ── Map Container ── */
+#mapContainer {
+    width: 100%;
+    height: calc(100vh - 260px);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,.12);
+    position: relative;
+    border: 2px solid rgba(16,185,129,.15);
+}
+
+/* ── Transition overlay (masks tile stutter during immersive toggle) ── */
+#mapContainer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.94);
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+#mapContainer.map-transitioning::after {
+    opacity: 1;
+}
+
+/* ── Stats Bar (above map container) ── */
+.map-stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.map-stat-card {
+    flex: 1;
+    min-width: 180px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    border: 1px solid #f1f5f9;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.map-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,.1);
+}
+.map-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #fff;
+    flex-shrink: 0;
+}
+.map-stat-value {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+}
+.map-stat-label {
+    font-size: 11.5px;
+    color: #64748b;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+/* ── Map Toggle Switch ── */
+.map-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.map-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: .3s;
+}
+.map-slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.map-switch input:checked + .map-slider { background-color: #10b981; }
+.map-switch input:checked + .map-slider:before { transform: translateX(16px); }
+.map-slider.round { border-radius: 20px; }
+.map-slider.round:before { border-radius: 50%; }
+
+/* ── Map Toast ── */
+.map-toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    z-index: 99999;
+    background: #0f172a;
+    color: #fff;
+    padding: 14px 28px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 32px rgba(0,0,0,.3);
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.map-toast.show { transform: translateX(-50%) translateY(0); }
+.map-toast .toast-icon { font-size: 16px; }
+.map-toast.success .toast-icon { color: #34d399; }
+.map-toast.error .toast-icon { color: #f87171; }

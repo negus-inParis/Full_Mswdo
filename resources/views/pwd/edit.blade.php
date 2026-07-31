@@ -110,19 +110,18 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
             <div class="form-grid-3">
                 <div class="form-group"><label>Date of Birth <span class="text-danger">*</span></label><input type="text" name="birthdate" class="form-control" value="{{ $dateF('birthdate') }}" required placeholder="MM/DD/YYYY" maxlength="10" oninput="formatDateInput(this)"></div>
                 <div class="form-group"><label>Sex <span class="text-danger">*</span></label>
-                    <select name="sex" class="form-control" required onchange="changeTheme(this.value)">
-                        <option value="">Select</option>
-                        <option value="Male" {{ $r->sex === 'Male' ? 'selected' : '' }}>Male</option>
-                        <option value="Female" {{ $r->sex === 'Female' ? 'selected' : '' }}>Female</option>
-                    </select>
+                    <div class="radio-group-badge">
+                        <div class="checkbox-badge"><input type="radio" name="sex" id="edit_sex_male" value="Male" required onchange="changeTheme(this.value)" {{ $r->sex === 'Male' ? 'checked' : '' }}><label for="edit_sex_male"><i class="fas fa-mars"></i> Male</label></div>
+                        <div class="checkbox-badge"><input type="radio" name="sex" id="edit_sex_female" value="Female" onchange="changeTheme(this.value)" {{ $r->sex === 'Female' ? 'checked' : '' }}><label for="edit_sex_female"><i class="fas fa-venus"></i> Female</label></div>
+                    </div>
                 </div>
-                <div class="form-group"><label>Civil Status <span class="text-danger">*</span></label>
-                    <select name="civil_status" class="form-control" required>
-                        <option value="">Select</option>
-                        @foreach(['Single','Separated','Cohabitation (Live-in)','Married','Widow/er'] as $cs)
-                            <option value="{{ $cs }}" {{ $r->civil_status === $cs ? 'selected' : '' }}>{{ $cs }}</option>
-                        @endforeach
-                    </select>
+                <div></div>
+            </div>
+            <div class="form-group"><label>Civil Status <span class="text-danger">*</span></label>
+                <div class="radio-group-badge">
+                    @foreach(['Single','Separated','Cohabitation (Live-in)','Married','Widow/er'] as $cs)
+                        <div class="checkbox-badge"><input type="radio" name="civil_status" id="edit_cs_{{ Str::slug($cs) }}" value="{{ $cs }}" {{ $r->civil_status === $cs ? 'checked' : '' }} {{ $loop->first ? 'required' : '' }}><label for="edit_cs_{{ Str::slug($cs) }}">{{ $cs === 'Cohabitation (Live-in)' ? 'Cohabitation' : $cs }}</label></div>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -132,11 +131,72 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
     <div class="section-card">
         <div class="section-header"><i class="fas fa-heartbeat"></i> Disability Information</div>
         <div class="section-body">
-            <div class="form-group"><label>Disability Type</label><input type="text" name="disability_type" class="form-control" value="{{ $r->disability_type }}"></div>
-            <div class="form-grid-3">
-                <div class="form-group"><label>Cause Category</label><input type="text" name="cause_disability_category" class="form-control" value="{{ $r->cause_disability_category }}"></div>
-                <div class="form-group"><label>Cause Details</label><input type="text" name="cause_disability_details" class="form-control" value="{{ $r->cause_disability_details }}"></div>
-                <div class="form-group"><label>Specify</label><input type="text" name="cause_disability_specify" class="form-control" value="{{ $r->cause_disability_specify }}"></div>
+            @php
+                $currentDisabilities = is_array($r->disability_type) ? $r->disability_type : (is_string($r->disability_type) ? array_map('trim', explode(',', $r->disability_type)) : []);
+                $disabilityOptions = ['Deaf or Hard of Hearing','Intellectual Disability','Learning Disability','Mental Disability','Physical Disability (Orthopedic)','Psychosocial Disability','Speech and Language Impairment','Visual Disability','Cancer (RA 11215)','Rare Disease (RA 10747)'];
+            @endphp
+            <div class="form-group" style="margin-bottom:20px;"><label>Disability Type <span style="font-weight:400;font-size:12px;color:#94a3b8;">(select all that apply)</span></label>
+                <div class="radio-group-badge" style="gap:10px;">
+                    @foreach($disabilityOptions as $dt)
+                        <div class="checkbox-badge"><input type="checkbox" name="disability_type[]" id="edit_dt_{{ Str::slug($dt) }}" value="{{ $dt }}" {{ in_array($dt, $currentDisabilities) ? 'checked' : '' }}><label for="edit_dt_{{ Str::slug($dt) }}">{{ $dt }}</label></div>
+                    @endforeach
+                </div>
+            </div>
+            @php
+                $currentCauses = is_array($r->cause_disability_category) ? $r->cause_disability_category : (is_string($r->cause_disability_category) ? array_map('trim', explode(',', $r->cause_disability_category)) : []);
+                $currentDetails = is_array($r->cause_disability_details) ? $r->cause_disability_details : (is_string($r->cause_disability_details) ? array_map('trim', explode(',', $r->cause_disability_details)) : []);
+                
+                $specifyVal = $r->cause_disability_specify;
+                $congenitalSpecify = '';
+                $acquiredSpecify = '';
+                if ($specifyVal) {
+                    $parts = array_map('trim', explode(';', $specifyVal));
+                    if (count($parts) > 1) {
+                        $congenitalSpecify = $parts[0];
+                        $acquiredSpecify = $parts[1] ?? '';
+                    } else {
+                        if (in_array('Congenital/Inborn', $currentCauses)) {
+                            $congenitalSpecify = $specifyVal;
+                        } else {
+                            $acquiredSpecify = $specifyVal;
+                        }
+                    }
+                }
+            @endphp
+            <div class="form-group" style="margin-bottom:16px;"><label>Cause Category <span style="font-weight:400;font-size:12px;color:#94a3b8;">(select one or both)</span></label>
+                <div class="radio-group-badge">
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_category[]" id="edit_cdc_congenital" value="Congenital/Inborn" {{ in_array('Congenital/Inborn', $currentCauses) ? 'checked' : '' }} onchange="toggleEditCausePanel()"><label for="edit_cdc_congenital"><i class="fas fa-baby"></i> Congenital / Inborn</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_category[]" id="edit_cdc_acquired" value="Acquired" {{ in_array('Acquired', $currentCauses) ? 'checked' : '' }} onchange="toggleEditCausePanel()"><label for="edit_cdc_acquired"><i class="fas fa-procedures"></i> Acquired</label></div>
+                </div>
+            </div>
+
+            <!-- Congenital Panel -->
+            <div id="edit_causeCongenital" style="display:{{ in_array('Congenital/Inborn', $currentCauses) ? 'block' : 'none' }}; border: 2px solid #e2e8f0; border-radius: 10px; padding: 16px; background: #f8fafc; margin-bottom: 12px;">
+                <p style="font-weight:700; font-size:13px; color:#475569; margin:0 0 10px;"><i class="fas fa-baby" style="color:var(--pwd-primary)"></i> Congenital / Inborn — Select applicable:</p>
+                <div class="radio-group-badge">
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_autism" value="Autism" {{ in_array('Autism', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_autism">Autism</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_adhd" value="ADHD" {{ in_array('ADHD', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_adhd">ADHD</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_cp_c" value="Cerebral Palsy" {{ in_array('Cerebral Palsy', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_cp_c">Cerebral Palsy</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_down" value="Down Syndrome" {{ in_array('Down Syndrome', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_down">Down Syndrome</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_other_c" value="Others" {{ in_array('Others', $currentDetails) ? 'checked' : '' }} onchange="toggleEditSpecify('edit_causeSpecifyC', this.checked)"><label for="edit_cd_other_c">Others</label></div>
+                </div>
+                <div id="edit_causeSpecifyC" style="display:{{ (in_array('Others', $currentDetails) && in_array('Congenital/Inborn', $currentCauses)) ? 'block' : 'none' }}; margin-top:10px;">
+                    <input type="text" name="cause_congenital_specify" class="form-control" placeholder="Please specify the congenital condition..." value="{{ $congenitalSpecify }}" style="max-width:400px;">
+                </div>
+            </div>
+
+            <!-- Acquired Panel -->
+            <div id="edit_causeAcquired" style="display:{{ in_array('Acquired', $currentCauses) ? 'block' : 'none' }}; border: 2px solid #e2e8f0; border-radius: 10px; padding: 16px; background: #f8fafc; margin-bottom: 12px;">
+                <p style="font-weight:700; font-size:13px; color:#475569; margin:0 0 10px;"><i class="fas fa-procedures" style="color:var(--pwd-primary)"></i> Acquired — Select applicable:</p>
+                <div class="radio-group-badge">
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_chronic" value="Chronic Illness" {{ in_array('Chronic Illness', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_chronic">Chronic Illness</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_cp_a" value="Cerebral Palsy" {{ in_array('Cerebral Palsy', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_cp_a">Cerebral Palsy</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_injury" value="Injury" {{ in_array('Injury', $currentDetails) ? 'checked' : '' }}><label for="edit_cd_injury">Injury</label></div>
+                    <div class="checkbox-badge"><input type="checkbox" name="cause_disability_details[]" id="edit_cd_other_a" value="Others" {{ in_array('Others', $currentDetails) ? 'checked' : '' }} onchange="toggleEditSpecify('edit_causeSpecifyA', this.checked)"><label for="edit_cd_other_a">Others</label></div>
+                </div>
+                <div id="edit_causeSpecifyA" style="display:{{ (in_array('Others', $currentDetails) && in_array('Acquired', $currentCauses)) ? 'block' : 'none' }}; margin-top:10px;">
+                    <input type="text" name="cause_acquired_specify" class="form-control" placeholder="Please specify the acquired condition..." value="{{ $acquiredSpecify }}" style="max-width:400px;">
+                </div>
             </div>
         </div>
     </div>
@@ -167,32 +227,58 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
         </div>
     </div>
 
-    <!-- Education, Employment, Occupation -->
+    <!-- Education -->
     <div class="section-card">
-        <div class="section-header"><i class="fas fa-graduation-cap"></i> Education & Employment</div>
+        <div class="section-header"><i class="fas fa-graduation-cap"></i> Educational Attainment</div>
         <div class="section-body">
-            <div class="form-grid-3">
-                <div class="form-group"><label>Educational Attainment</label>
-                    <select name="education" class="form-control">
-                        <option value="">Select</option>
-                        @foreach(['None','Kindergarten','Elementary','Junior High School','Senior High School','College','Vocational','Post Graduate'] as $edu)
-                            <option value="{{ $edu }}" {{ $r->education === $edu ? 'selected' : '' }}>{{ $edu }}</option>
-                        @endforeach
-                    </select>
+            <div class="form-group"><label>Highest Education Completed</label>
+                <div class="radio-group-badge">
+                    @foreach(['None','Kindergarten','Elementary','Junior High School','Senior High School','College','Vocational','Post Graduate'] as $edu)
+                        <div class="checkbox-badge"><input type="radio" name="education" id="edit_edu_{{ Str::slug($edu) }}" value="{{ $edu }}" {{ $r->education === $edu ? 'checked' : '' }}><label for="edit_edu_{{ Str::slug($edu) }}">{{ $edu }}</label></div>
+                    @endforeach
                 </div>
-                <div class="form-group"><label>Employment Status</label>
-                    <select name="employment_status" class="form-control">
-                        <option value="">Select</option>
-                        @foreach(['Employed','Unemployed','Self-Employed'] as $es)
-                            <option value="{{ $es }}" {{ $r->employment_status === $es ? 'selected' : '' }}>{{ $es }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group"><label>Occupation</label><input type="text" name="occupation" class="form-control" value="{{ $r->occupation }}"></div>
             </div>
-            <div class="form-grid">
-                <div class="form-group"><label>Employment Category</label><input type="text" name="employment_category" class="form-control" value="{{ $r->employment_category }}"></div>
-                <div class="form-group"><label>Employment Type</label><input type="text" name="employment_type" class="form-control" value="{{ $r->employment_type }}"></div>
+        </div>
+    </div>
+
+    <!-- Employment -->
+    <div class="section-card">
+        <div class="section-header"><i class="fas fa-briefcase"></i> Employment Information</div>
+        <div class="section-body">
+            <div class="form-group" style="margin-bottom:16px;"><label>Status of Employment</label>
+                <div class="radio-group-badge">
+                    @foreach(['Employed','Unemployed','Self-Employed'] as $es)
+                        <div class="checkbox-badge"><input type="radio" name="employment_status" id="edit_emp_{{ Str::slug($es) }}" value="{{ $es }}" {{ $r->employment_status === $es ? 'checked' : '' }} onchange="toggleEditEmployment()"><label for="edit_emp_{{ Str::slug($es) }}">{{ $es }}</label></div>
+                    @endforeach
+                </div>
+            </div>
+            <div id="editEmploymentDetails" style="display:{{ in_array($r->employment_status, ['Employed','Self-Employed']) ? 'block' : 'none' }}; border:2px solid #e2e8f0; border-radius:10px; padding:16px; background:#f8fafc; margin-bottom:16px;">
+                <div class="form-grid">
+                    <div class="form-group" style="margin:0"><label>Category of Employment</label>
+                        <div class="radio-group-badge">
+                            <div class="checkbox-badge"><input type="radio" name="employment_category" id="edit_empcat_gov" value="Government" {{ $r->employment_category === 'Government' ? 'checked' : '' }}><label for="edit_empcat_gov">Government</label></div>
+                            <div class="checkbox-badge"><input type="radio" name="employment_category" id="edit_empcat_priv" value="Private" {{ $r->employment_category === 'Private' ? 'checked' : '' }}><label for="edit_empcat_priv">Private</label></div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin:0"><label>Type of Employment</label>
+                        <div class="radio-group-badge">
+                            <div class="checkbox-badge"><input type="radio" name="employment_type" id="edit_emptype_perm" value="Permanent/Regular" {{ $r->employment_type === 'Permanent/Regular' ? 'checked' : '' }}><label for="edit_emptype_perm">Permanent/Regular</label></div>
+                            <div class="checkbox-badge"><input type="radio" name="employment_type" id="edit_emptype_seas" value="Seasonal" {{ $r->employment_type === 'Seasonal' ? 'checked' : '' }}><label for="edit_emptype_seas">Seasonal</label></div>
+                            <div class="checkbox-badge"><input type="radio" name="employment_type" id="edit_emptype_cas" value="Casual" {{ $r->employment_type === 'Casual' ? 'checked' : '' }}><label for="edit_emptype_cas">Casual</label></div>
+                            <div class="checkbox-badge"><input type="radio" name="employment_type" id="edit_emptype_emer" value="Emergency" {{ $r->employment_type === 'Emergency' ? 'checked' : '' }}><label for="edit_emptype_emer">Emergency</label></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @php
+                $occupationOptions = ['Managers','Professionals','Technicians and Associate Professionals','Clerical Support Workers','Service and Sales Workers','Skilled Agricultural, Forestry and Fishery Workers','Craft and Related Trade Workers','Plant and Machine Operators and Assemblers','Elementary Occupations','Armed Forces Occupations','Others'];
+            @endphp
+            <div class="form-group"><label>Occupation</label>
+                <div class="radio-group-badge" style="gap:10px;">
+                    @foreach($occupationOptions as $occ)
+                        <div class="checkbox-badge"><input type="radio" name="occupation" id="edit_occ_{{ Str::slug($occ) }}" value="{{ $occ }}" {{ $r->occupation === $occ ? 'checked' : '' }}><label for="edit_occ_{{ Str::slug($occ) }}">{{ $occ }}</label></div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </div>
@@ -231,27 +317,30 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
         <div class="section-header"><i class="fas fa-users"></i> Family Background</div>
         <div class="section-body">
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; margin-bottom:14px;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Father's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                    <input type="text" name="father_last_name" class="form-control" value="{{ $r->father_last_name }}" placeholder="Last">
-                    <input type="text" name="father_first_name" class="form-control" value="{{ $r->father_first_name }}" placeholder="First">
-                    <input type="text" name="father_middle_name" class="form-control" value="{{ $r->father_middle_name }}" placeholder="Middle">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Father's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
+                    <input type="text" name="father_last_name" class="form-control" value="{{ $r->father_last_name }}" placeholder="Last Name">
+                    <input type="text" name="father_first_name" class="form-control" value="{{ $r->father_first_name }}" placeholder="First Name">
+                    <input type="text" name="father_middle_name" class="form-control" value="{{ $r->father_middle_name }}" placeholder="Middle Name">
+                    <input type="text" name="father_contact" class="form-control" value="{{ $r->father_contact }}" placeholder="Contact No.">
                 </div>
             </div>
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; margin-bottom:14px;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Mother's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                    <input type="text" name="mother_last_name" class="form-control" value="{{ $r->mother_last_name }}" placeholder="Last">
-                    <input type="text" name="mother_first_name" class="form-control" value="{{ $r->mother_first_name }}" placeholder="First">
-                    <input type="text" name="mother_middle_name" class="form-control" value="{{ $r->mother_middle_name }}" placeholder="Middle">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Mother's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
+                    <input type="text" name="mother_last_name" class="form-control" value="{{ $r->mother_last_name }}" placeholder="Last Name">
+                    <input type="text" name="mother_first_name" class="form-control" value="{{ $r->mother_first_name }}" placeholder="First Name">
+                    <input type="text" name="mother_middle_name" class="form-control" value="{{ $r->mother_middle_name }}" placeholder="Middle Name">
+                    <input type="text" name="mother_contact" class="form-control" value="{{ $r->mother_contact }}" placeholder="Contact No.">
                 </div>
             </div>
             <div style="display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center;">
-                <div style="font-weight:700; font-size:13px; color:#475569;">Guardian's Name:</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                    <input type="text" name="guardian_last_name" class="form-control" value="{{ $r->guardian_last_name }}" placeholder="Last">
-                    <input type="text" name="guardian_first_name" class="form-control" value="{{ $r->guardian_first_name }}" placeholder="First">
-                    <input type="text" name="guardian_middle_name" class="form-control" value="{{ $r->guardian_middle_name }}" placeholder="Middle">
+                <div style="font-weight:700; font-size:13px; color:#475569;">Guardian's Name & No:</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;">
+                    <input type="text" name="guardian_last_name" class="form-control" value="{{ $r->guardian_last_name }}" placeholder="Last Name">
+                    <input type="text" name="guardian_first_name" class="form-control" value="{{ $r->guardian_first_name }}" placeholder="First Name">
+                    <input type="text" name="guardian_middle_name" class="form-control" value="{{ $r->guardian_middle_name }}" placeholder="Middle Name">
+                    <input type="text" name="guardian_contact" class="form-control" value="{{ $r->guardian_contact }}" placeholder="Contact No.">
                 </div>
             </div>
         </div>
@@ -261,15 +350,14 @@ body[data-theme="female"] { --pwd-primary: #ec4899; --pwd-dark: #be185d; --pwd-l
     <div class="section-card">
         <div class="section-header"><i class="fas fa-pen-fancy"></i> Accomplished By</div>
         <div class="section-body">
-            <div class="form-grid-4">
-                <div class="form-group"><label>Type</label>
-                    <select name="accomplished_by_type" class="form-control">
-                        <option value="">Select</option>
-                        @foreach(['Applicant','Guardian','Representative'] as $at)
-                            <option value="{{ $at }}" {{ $r->accomplished_by_type === $at ? 'selected' : '' }}>{{ $at }}</option>
-                        @endforeach
-                    </select>
+            <div class="form-group" style="margin-bottom:16px;"><label>Type</label>
+                <div class="radio-group-badge">
+                    @foreach(['Applicant','Guardian','Representative'] as $at)
+                        <div class="checkbox-badge"><input type="radio" name="accomplished_by_type" id="edit_aby_{{ Str::slug($at) }}" value="{{ $at }}" {{ $r->accomplished_by_type === $at ? 'checked' : '' }}><label for="edit_aby_{{ Str::slug($at) }}">{{ $at }}</label></div>
+                    @endforeach
                 </div>
+            </div>
+            <div class="form-grid-3">
                 <div class="form-group"><label>Last Name</label><input type="text" name="accomplished_by_last_name" class="form-control" value="{{ $r->accomplished_by_last_name }}"></div>
                 <div class="form-group"><label>First Name</label><input type="text" name="accomplished_by_first_name" class="form-control" value="{{ $r->accomplished_by_first_name }}"></div>
                 <div class="form-group"><label>Middle Name</label><input type="text" name="accomplished_by_middle_name" class="form-control" value="{{ $r->accomplished_by_middle_name }}"></div>
@@ -388,11 +476,64 @@ function confirmDiscard() {
     if (pendingHref) window.location.href = pendingHref;
 }
 
+// Toggle the employment details panel based on selected employment status radio
+function toggleEditEmployment() {
+    var employed = document.getElementById('edit_emp_employed');
+    var selfEmp = document.getElementById('edit_emp_self-employed');
+    var panel = document.getElementById('editEmploymentDetails');
+    if ((employed && employed.checked) || (selfEmp && selfEmp.checked)) {
+        panel.style.display = 'block';
+    } else {
+        panel.style.display = 'none';
+        // Clear sub-selections when unemployed
+        document.querySelectorAll('#editEmploymentDetails input[type=radio]').forEach(function(r) { r.checked = false; });
+    }
+}
+
+// Toggle the cause of disability sub-panels based on selected cause categories
+function toggleEditCausePanel() {
+    var congenital = document.getElementById('edit_cdc_congenital');
+    var acquired = document.getElementById('edit_cdc_acquired');
+    var panelC = document.getElementById('edit_causeCongenital');
+    var panelA = document.getElementById('edit_causeAcquired');
+    
+    var isCongenital = congenital && congenital.checked;
+    var isAcquired = acquired && acquired.checked;
+    
+    if (panelC) panelC.style.display = isCongenital ? 'block' : 'none';
+    if (panelA) panelA.style.display = isAcquired ? 'block' : 'none';
+    
+    if(!isCongenital && panelC) {
+        panelC.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; });
+        toggleEditSpecify('edit_causeSpecifyC', false);
+    }
+    if(!isAcquired && panelA) {
+        panelA.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; });
+        toggleEditSpecify('edit_causeSpecifyA', false);
+    }
+}
+
+// Show/hide specify input
+function toggleEditSpecify(id, show) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (show) {
+        el.style.display = 'block';
+    } else {
+        el.style.display = 'none';
+        var input = el.querySelector('input[type=text]');
+        if (input) input.value = '';
+    }
+}
+
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Set theme based on existing sex value
-    var sexSelect = document.querySelector('select[name="sex"]');
-    if (sexSelect && sexSelect.value) changeTheme(sexSelect.value);
+    // Set theme based on existing sex radio value
+    var sexRadio = document.querySelector('input[name="sex"]:checked');
+    if (sexRadio && sexRadio.value) changeTheme(sexRadio.value);
+
+    // Initialize cause panel specify views
+    toggleEditCausePanel();
 
     // Snapshot original form state after data is fully loaded
     setTimeout(function() {

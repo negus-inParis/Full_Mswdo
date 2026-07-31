@@ -37,6 +37,20 @@ class EccdController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate([
+            'child_birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The child birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token']);
         
         // Handle array fields
@@ -70,6 +84,21 @@ class EccdController extends Controller
     public function update(Request $request, $id)
     {
         $record = Eccd::active()->findOrFail($id);
+
+        $request->validate([
+            'child_birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The child birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token', '_method']);
 
         // Handle array fields

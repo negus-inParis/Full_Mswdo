@@ -1,0 +1,33 @@
+/* ============================================================
+   UTILITIES — Reusable helper classes
+   @owner: base/utilities.css
+   @dependencies: base/variables.css
+   ============================================================ */
+
+/* ── Flex ── */
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+
+/* ── Spacing ── */
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.mt-2 { margin-top: 8px; }
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+
+/* ── Text ── */
+.text-sm { font-size: 12px; }
+.text-muted { color: var(--text-muted); }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.font-bold { font-weight: 700; }
+
+/* ── Layout ── */
+.w-full { width: 100%; }
+.hidden { display: none; }
+.action-btns { display: flex; gap: 6px; align-items: center; }

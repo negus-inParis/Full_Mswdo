@@ -49,8 +49,13 @@ class DashboardController extends Controller
         $monthlyData = Cache::remember('dashboard_monthly', 600, function () {
             $cutoff = now()->subMonths(5)->startOfMonth()->format('Y-m-d');
 
+            $driverName = DB::connection()->getDriverName();
+            $dateExpr = $driverName === 'sqlite'
+                ? "strftime('%Y-%m', date)"
+                : "DATE_FORMAT(date, '%Y-%m')";
+
             $rows = Aics::active()
-                ->selectRaw("strftime('%Y-%m', date) as ym, COUNT(*) as applications")
+                ->selectRaw("{$dateExpr} as ym, COUNT(*) as applications")
                 ->whereRaw("date >= ?", [$cutoff])
                 ->groupBy('ym')
                 ->orderBy('ym')

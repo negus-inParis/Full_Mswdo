@@ -1,0 +1,36 @@
+/* ============================================================
+   MAP POPUPS — MapLibre popup premium styling
+   @owner: pages/map/map-popups.css
+   @dependencies: maplibre-gl.css
+   ============================================================ */
+
+/* ── Barangay hover tooltip (custom class) ── */
+.custom-tooltip .maplibregl-popup-content {
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.custom-tooltip .maplibregl-popup-tip {
+    border-top-color: rgba(255, 255, 255, 0.97);
+}
+
+/* ── Close button (if used) ── */
+.maplibregl-popup-close-button {
+    color: #94a3b8;
+    padding: 4px 6px;
+    font-size: 16px;
+    transition: color 0.2s;
+}
+.maplibregl-popup-close-button:hover {
+    color: #ef4444;
+    background: none;
+}

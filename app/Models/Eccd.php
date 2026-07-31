@@ -4,11 +4,29 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
+use App\Traits\AutoCapitalizeStrings;
 
 class Eccd extends Model
 {
+    use AutoCapitalizeStrings;
+
     protected $table = 'eccd';
     protected $primaryKey = 'eccd_id';
+
+    /**
+     * Attributes that should be automatically capitalized (Title Case) when saved.
+     */
+    protected $capitalizeAttributes = [
+        'child_last_name', 'child_first_name', 'child_middle_name', 'child_suffix',
+        'child_barangay', 'child_address', 'mother_name', 'father_name', 'guardian_name',
+        'center_name', 'nutritional_status', 'health_condition', 'remarks',
+        'guardian_relationship', 'child_first_language', 'child_second_language',
+        'mother_occupation', 'mother_address', 'father_occupation', 'father_address',
+        'emergency_contact_name', 'emergency_contact_relationship', 'place_of_birth_type',
+        'mother_tongue', 'mother_tongue_other', 'other_dialects', 'vac_others',
+        'physical_deformity', 'problems_with'
+    ];
+
     protected $fillable = [
         'family_id', 'child_last_name', 'child_first_name', 'child_middle_name', 'child_suffix',
         'child_birthdate', 'child_age', 'child_sex', 'child_barangay', 'child_address',
@@ -28,7 +46,14 @@ class Eccd extends Model
 
     public function family() { return $this->belongsTo(Faced::class, 'family_id', 'family_id'); }
     public function scopeActive($q) { return $q->where('is_deleted', false); }
-    public function getFullNameAttribute() { return trim("{$this->child_last_name}, {$this->child_first_name} {$this->child_middle_name}"); }
+    public function getFullNameAttribute()
+    {
+        $fullName = "{$this->child_last_name}, {$this->child_first_name}";
+        if ($this->child_middle_name !== null && trim($this->child_middle_name) !== '') {
+            $fullName .= ", " . trim($this->child_middle_name);
+        }
+        return $fullName;
+    }
 
     /**
      * Always compute age from child_birthdate so we never show stale/broken float values.

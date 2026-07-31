@@ -1,0 +1,321 @@
+/* ============================================================
+   MAP CONTROLS — Search bar, left sidebar, zoom, FABs, map type flyout
+   @owner: pages/map/map-controls.css
+   @dependencies: base/variables.css
+   @selectors: .map-search-*, .map-left-sidebar, .map-sidebar-btn,
+               .map-fab, .map-type-flyout, .maplibregl-ctrl-group
+   ============================================================ */
+
+/* ── Floating Action Buttons ── */
+.map-fab {
+    position: absolute;
+    z-index: 1000;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+.map-fab:hover { transform: scale(1.05); }
+
+/* ── Evacuation panel toggle — top right ── */
+#btnEvacPanel {
+    top: 16px;
+    right: 16px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(12px);
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.1);
+}
+#btnEvacPanel:hover { box-shadow: 0 4px 16px rgba(15,23,42,0.15); }
+#btnEvacPanel .evac-count {
+    background: #10b981;
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+/* ── MapLibre control positioning ── */
+.maplibregl-ctrl-top-right {
+    top: 70px;
+    right: 16px;
+}
+.maplibregl-ctrl-bottom-right {
+    bottom: 24px;
+    right: 16px;
+}
+
+/* ── Google Maps-style Search Bar ── */
+.map-search-container {
+    position: absolute;
+    top: 16px;
+    left: 76px;
+    z-index: 1100;
+    width: 368px;
+    max-width: calc(100% - 140px);
+    font-family: 'DM Sans', sans-serif;
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.map-search-box {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(16px);
+    border-radius: 12px;
+    padding: 8px 16px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.12);
+    border: 1px solid rgba(0,0,0,0.06);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.map-search-box:focus-within {
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.18);
+    border-color: rgba(0,0,0,0.1);
+}
+.map-search-box .search-icon {
+    color: #3b82f6;
+    font-size: 16px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+.map-search-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 500;
+    color: #0f172a;
+    padding: 4px 0;
+}
+.map-search-box input::placeholder { color: #9ca3af; font-weight: 400; }
+.map-search-box .clear-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+.map-search-box .clear-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.08); }
+
+/* ── Search Results Dropdown ── */
+.map-search-results {
+    background: rgba(255, 255, 255, 0.99);
+    backdrop-filter: blur(16px);
+    border-radius: 12px;
+    margin-top: 6px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.15);
+    border: 1px solid rgba(0,0,0,0.06);
+    max-height: 400px;
+    overflow-y: auto;
+    animation: slideDownFade 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes slideDownFade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid #f1f5f9;
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: #f0f9ff; }
+.search-result-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.search-result-icon.family { background: linear-gradient(135deg, #4f46e5, #6366f1); }
+.search-result-icon.member { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+.search-result-icon.evacuation { background: linear-gradient(135deg, #dc2626, #ef4444); }
+.search-result-icon.barangay { background: linear-gradient(135deg, #059669, #10b981); }
+.search-result-content { flex: 1; min-width: 0; }
+.search-result-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: normal;
+    word-break: break-word;
+}
+.search-result-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
+}
+
+/* ── Left Sidebar (icon bar) ── */
+.map-left-sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60px;
+    height: 100%;
+    z-index: 1250;
+    background: #fff;
+    border-right: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 86px 0 20px;
+    box-sizing: border-box;
+    font-family: 'DM Sans', sans-serif;
+}
+.sidebar-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+.sidebar-divider {
+    width: 30px;
+    height: 1px;
+    background: #e2e8f0;
+    margin: 16px auto;
+    border-radius: 1px;
+}
+.map-sidebar-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: none;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+}
+.map-sidebar-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+    transform: scale(1.05);
+}
+.map-sidebar-btn.active {
+    background: #10b981;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+}
+.map-sidebar-btn .btn-tooltip {
+    display: none;
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(15,23,42,0.95);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 1300;
+}
+.map-sidebar-btn:hover .btn-tooltip { display: block; }
+.evac-count-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #ef4444;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 9px;
+    font-weight: 700;
+    width: 15px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #fff;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* ── Map Type Flyout ── */
+.map-type-flyout {
+    position: absolute;
+    left: calc(100% + 4px);
+    top: 50%;
+    transform: translateY(-50%) scale(0.9) translateX(-10px);
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    box-shadow: 0 10px 40px rgba(15,23,42,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+    z-index: 1300;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0.25s;
+}
+.map-type-flyout.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1) translateX(0);
+}
+.map-type-opt {
+    text-align: center;
+    cursor: pointer;
+    padding: 10px 16px;
+    border-radius: 10px;
+    transition: all 0.15s;
+}
+.map-type-opt:hover { background: #f8fafc; }
+.map-type-opt.active { background: #f1f5f9; }
+.map-type-opt.active .opt-icon { box-shadow: 0 0 0 2px #3b82f6; }
+.map-type-opt.active .opt-label { color: #3b82f6; font-weight: 800; }
+.opt-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 16px;
+    margin: 0 auto 6px;
+    transition: all 0.2s;
+}
+.opt-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+}

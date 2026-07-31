@@ -1,0 +1,19 @@
+/* ============================================================
+   TABLES — Table layout and styling
+   @owner: components/tables.css
+   @dependencies: base/variables.css
+   ============================================================ */
+
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--main-bg); color: var(--text-secondary);
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; text-align: left;
+}
+tbody td {
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+  font-size: 13.5px; color: var(--text-primary); vertical-align: middle;
+}
+tbody tr:hover { background: #f8fafc; }
+tbody tr:last-child td { border-bottom: none; }

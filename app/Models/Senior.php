@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\AutoCapitalizeStrings;
 
 /**
  * Senior Citizen Model
@@ -18,8 +19,21 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Senior extends Model
 {
+    use AutoCapitalizeStrings;
+
     protected $table = 'senior';
     protected $primaryKey = 'senior_id';
+
+    /**
+     * Attributes that should be automatically capitalized (Title Case) when saved.
+     */
+    protected $capitalizeAttributes = [
+        'last_name', 'first_name', 'middle_name', 'suffix',
+        'barangay', 'purok', 'address', 'pension_type', 'health_condition', 'disability',
+        'emergency_contact_name', 'citizenship', 'place_of_birth',
+        'educational_attainment', 'skills', 'occupation',
+        'spouse_name', 'spouse_occupation', 'spouse_address'
+    ];
 
     protected $fillable = [
         'family_id', 'osca_id', 'last_name', 'first_name', 'middle_name', 'suffix',
@@ -101,7 +115,11 @@ class Senior extends Model
 
     public function getFullNameAttribute()
     {
-        return trim("{$this->last_name}, {$this->first_name} {$this->middle_name}");
+        $fullName = "{$this->last_name}, {$this->first_name}";
+        if ($this->middle_name !== null && trim($this->middle_name) !== '') {
+            $fullName .= ", " . trim($this->middle_name);
+        }
+        return $fullName;
     }
 
     /**

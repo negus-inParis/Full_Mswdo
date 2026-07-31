@@ -54,6 +54,31 @@ class PwdController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_applied' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date applied must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token']);
 
         // Handle array fields (checkboxes stored as comma-separated)
@@ -102,6 +127,32 @@ class PwdController extends Controller
     public function update(Request $request, $id)
     {
         $record = Pwd::active()->findOrFail($id);
+        
+        $request->validate([
+            'birthdate' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The birthdate must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+            'date_applied' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $parts = explode('/', $value);
+                    if (count($parts) !== 3 || strlen($parts[2]) !== 4 || !checkdate((int)$parts[0], (int)$parts[1], (int)$parts[2])) {
+                        $fail('The date applied must be a valid date in MM/DD/YYYY format.');
+                    }
+                }
+            ],
+        ]);
+
         $data = $request->except(['_token', '_method']);
 
         $arrayFields = ['disability_type', 'cause_disability_details', 'cause_disability_category'];

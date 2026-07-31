@@ -300,6 +300,17 @@ class SeniorController extends Controller
                 }
             }
         }
+
+        // Clean pension_amount
+        if ($request->has('pension_amount')) {
+            $val = $request->pension_amount;
+            if ($val !== null && $val !== '') {
+                $val = str_replace(',', '', $val);
+            } else {
+                $val = null;
+            }
+            $request->merge(['pension_amount' => $val]);
+        }
     }
 
     private function syncDynamicData($senior, $request): void

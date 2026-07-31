@@ -10,6 +10,11 @@ use App\Http\Controllers\SoloParentController;
 use App\Http\Controllers\EccdController;
 use App\Http\Controllers\PwdController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\MapController;
+use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\ProgramBeneficiaryController;
+use App\Http\Controllers\BeneficiaryWorkspaceController;
+use App\Http\Controllers\EnrollmentStrategyController;
 
 // Auth
 Route::get('/', fn() => redirect()->route('login'));
@@ -94,4 +99,49 @@ Route::middleware('auth')->group(function () {
     Route::put('/users/{id}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
     Route::get('/users/{id}/activity-logs', [UserController::class, 'activityLogs'])->name('users.activityLogs');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::delete('/users/{id}/delete', [UserController::class, 'forceDelete'])->name('users.delete');
+
+    // Interactive Map & Evacuation Sites
+    Route::get('/map', [MapController::class, 'index'])->name('map.index');
+    Route::get('/map/search', [MapController::class, 'search'])->name('map.search');
+    Route::post('/map/evacuation-sites', [MapController::class, 'storeEvacuationSite'])->name('map.evacuation.store');
+    Route::put('/map/evacuation-sites/{id}', [MapController::class, 'updateEvacuationSite'])->name('map.evacuation.update');
+    Route::get('/map/barangay/{name}', [MapController::class, 'barangayInfo'])->name('map.barangay');
+    Route::get('/map/family/{id}', [MapController::class, 'familyInfo'])->name('map.family');
+    Route::delete('/map/evacuation-sites/{id}', [MapController::class, 'destroyEvacuationSite'])->name('map.evacuation.destroy');
+
+    // Programs & Events
+    Route::prefix('programs')->name('programs.')->group(function () {
+        Route::get('/',                [ProgramController::class, 'index'])->name('index');
+        Route::get('/create',          [ProgramController::class, 'create'])->name('create');
+        Route::post('/',               [ProgramController::class, 'store'])->name('store');
+        Route::get('/{program}',       [ProgramController::class, 'show'])->name('show');
+        Route::get('/{program}/edit',  [ProgramController::class, 'edit'])->name('edit');
+        Route::put('/{program}',       [ProgramController::class, 'update'])->name('update');
+        Route::delete('/{program}',    [ProgramController::class, 'destroy'])->name('destroy');
+
+        // Beneficiary management
+        Route::get('/{program}/beneficiaries/search',  [ProgramBeneficiaryController::class, 'search'])->name('beneficiaries.search');
+        Route::post('/{program}/beneficiaries',        [ProgramBeneficiaryController::class, 'store'])->name('beneficiaries.store');
+        Route::put('/{program}/beneficiaries/{beneficiary}/claim', [ProgramBeneficiaryController::class, 'processClaim'])->name('beneficiaries.claim');
+        Route::delete('/{program}/beneficiaries/{beneficiary}',    [ProgramBeneficiaryController::class, 'destroy'])->name('beneficiaries.destroy');
+        Route::get('/{program}/beneficiaries/export',  [ProgramBeneficiaryController::class, 'export'])->name('beneficiaries.export');
+
+        // Beneficiary Selection Workspace
+        Route::get('/{program}/workspace',                    [BeneficiaryWorkspaceController::class, 'index'])->name('workspace');
+        Route::get('/{program}/workspace/barangays',          [BeneficiaryWorkspaceController::class, 'barangays'])->name('workspace.barangays');
+        Route::get('/{program}/workspace/search',             [BeneficiaryWorkspaceController::class, 'search'])->name('workspace.search');
+        Route::get('/{program}/workspace/family/{family}',    [BeneficiaryWorkspaceController::class, 'familyMembers'])->name('workspace.family');
+        Route::post('/{program}/workspace/enroll',            [BeneficiaryWorkspaceController::class, 'bulkEnroll'])->name('workspace.enroll');
+
+        // Enrollment Strategy Engine
+        Route::get('/{program}/workspace/strategies',                         [EnrollmentStrategyController::class, 'strategies'])->name('workspace.strategies');
+        Route::post('/{program}/workspace/draft',                            [EnrollmentStrategyController::class, 'createDraft'])->name('workspace.draft.create');
+        Route::put('/{program}/workspace/draft/{draft}',                     [EnrollmentStrategyController::class, 'updateDraft'])->name('workspace.draft.update');
+        Route::post('/{program}/workspace/draft/{draft}/exempt',             [EnrollmentStrategyController::class, 'addExemption'])->name('workspace.draft.exempt');
+        Route::delete('/{program}/workspace/draft/{draft}/exempt',           [EnrollmentStrategyController::class, 'removeExemption'])->name('workspace.draft.unexempt');
+        Route::get('/{program}/workspace/draft/{draft}/preview',             [EnrollmentStrategyController::class, 'previewDraft'])->name('workspace.draft.preview');
+        Route::post('/{program}/workspace/draft/{draft}/commit',             [EnrollmentStrategyController::class, 'commitDraft'])->name('workspace.draft.commit');
+        Route::delete('/{program}/workspace/draft/{draft}',                  [EnrollmentStrategyController::class, 'cancelDraft'])->name('workspace.draft.cancel');
+    });
 });
